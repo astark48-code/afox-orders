@@ -15072,7 +15072,7 @@ viewDists=function(){
  return pagehead('Network','Distributors',`<button class="p" data-act="dadd">＋ Add distributor</button>`)+
  (D.length?`<div class="dgrid">${D.map(d=>{const e=m[d.id]||{n:0,p:0},c=S.parties.filter(p=>p.distId===d.id).length;return`<div class="dcard" data-act="dopen" data-arg="${d.id}" style="cursor:pointer"><div class="dl">${d.logo?`<img src="${d.logo}">`:LG(34,'mark','faded')}</div><div class="db"><div class="dn">${esc(d.name)}</div>
  <div class="muted">${esc([d.city,d.phone].filter(Boolean).join(' · ')||'No contact details yet')}</div>
- <div class="dm"><div><b>${c}</b><span>Retailers</span></div><div><b>${e.n}</b><span>Orders</span></div><div><b>${e.p}</b><span>Pieces</span></div></div></div>
+ <div class="dm"><div><b>${c}</b><span>Retailers</span></div><div><b>${e.n}</b><span>Orders</span></div></div></div>
  <div class="df"><button class="sm" data-act="dopen" data-arg="${d.id}">Open</button>${isAdmin()?`<button class="sm" data-act="dedit" data-arg="${d.id}">Edit</button><button class="sm d" data-act="ddel" data-arg="${d.id}">Delete</button>`:''}</div></div>`}).join('')}</div>`:empty('No distributors yet'))};
 function distDetail(id){
  const d=S.settings.distributors.find(x=>x.id===id),cs=S.parties.filter(p=>p.distId===id).sort((a,b)=>a.name.localeCompare(b.name)),st=distStats(id);
@@ -15080,7 +15080,7 @@ function distDetail(id){
  const row=(l,v)=>`<div class="drow"><span>${l}</span><b>${v?esc(v):'<i class="muted">Not added</i>'}</b></div>`;
  return pagehead('Distributor',esc(d.name),`<button data-act="dback">← All distributors</button>${isAdmin()?`<button data-act="dedit" data-arg="${id}">Edit details</button>`:''}<button class="p" data-act="dcadd" data-arg="${id}">＋ Add retailer</button>`)+
  `<div class="dinfo card"><div class="dl2">${d.logo?`<img src="${d.logo}">`:LG(40,'mark','faded')}</div><div class="dtext">${row('Name',d.name)}${row('City',d.city)}${row('Contact number',d.phone)}</div>
- <div class="dm"><div><b>${cs.length}</b><span>Retailers</span></div><div><b>${tn}</b><span>Orders</span></div><div><b>${tp}</b><span>Pieces</span></div></div></div>
+ <div class="dm"><div><b>${cs.length}</b><span>Retailers</span></div><div><b>${tn}</b><span>Orders</span></div></div></div>
  <h3 style="margin-top:22px">Retailers of ${esc(d.name)}</h3>
  <div class="scroll"><table><thead><tr><th>Retailer</th><th>City</th><th>WhatsApp</th><th class="n">Orders</th><th class="n">Pieces</th><th></th></tr></thead><tbody>
  ${cs.map(p=>{const e=st[p.id]||{n:0,p:0};return`<tr><td><b>${esc(p.name)}</b>${p.gst?'<br><span class="muted">GST: '+esc(p.gst)+'</span>':''}</td><td>${esc([p.city,p.state].filter(Boolean).join(', '))}</td><td>${esc(showPhone(p.phone))}</td><td class="n">${e.n}</td><td class="n">${e.p}</td>
@@ -15106,7 +15106,10 @@ Object.assign(ACT,{homescan(){homeScan()},revprint(){window.print()},revpdf(){if
 /* staff may add distributors, only an admin may edit or delete them */
 {const _de=ACT.dedit,_dd=ACT.ddel;
  ACT.dedit=function(id){if(id&&!isAdmin())return toast('Only an admin can change a distributor',3500);return _de(id)};
- ACT.ddel=function(id){if(!isAdmin())return toast('Only an admin can delete a distributor',3500);return _dd(id)}}
+ ACT.ddel=function(id){id=String(id);if(!isAdmin())return toast('Only an admin can delete a distributor',3500);return _dd(id)}}
+
+/* purge nameless/id-less distributors (junk from tests/old builds); never touch ones with orders */
+(function(){const _e=ensure;ensure=function(){_e();try{const D=S&&S.settings&&S.settings.distributors;if(D&&D.length>1){const keep=D.filter(d=>d&&d.id&&String(d.name||'').trim()||(S.orders||[]).some(o=>o.distId===(d&&d.id)));if(keep.length&&keep.length!==D.length)S.settings.distributors=keep}}catch(e){}}})();
 
 (async()=>{
  try{S=await DB.get('state')}catch(e){}
