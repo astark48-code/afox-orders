@@ -14187,7 +14187,7 @@ async function backupNow(){
  catch(e){if(e&&e.name==='AbortError')return}
  S.settings.lastBackupAt=Date.now();S.settings.lastBackupSig=orderSig();logA('backup',name,S.orders.length+' orders');save();chrome();toast('Backup saved: '+name,3000)}
 function chrome(){if(!S)return;const w=$('#who');if(w)w.innerHTML=cloudStatus()+(V.me?`<span>${esc(V.me.name)}</span> · <a data-act="logout"><b>Sign out</b></a> · `:'');
- const b=$('#bkp');if(b)b.innerHTML=backupDue()?'<button class="bk" data-act="bkpnow">⚠ Backup due · tap to save</button> ':''}
+ const b=$('#bkp');if(b)b.innerHTML=''}
 setInterval(()=>{try{chrome()}catch(e){}},60000);
 
 function exportAll(){
@@ -14397,7 +14397,7 @@ function upsertLocal(k,id,data){
  const a=arrOf(k),i=a.findIndex(x=>idOf(k,x)===id);if(i<0)a.push(data);else a[i]=data}
 function removeLocal(k,id){if(k==='follow'){delete S.follow[id];return}if(k==='settings')return;setArr(k,arrOf(k).filter(x=>idOf(k,x)!==id))}
 function cloudCollect(){const D=[];
- ['order','party','article','exh','dist','preset','visitor','audit'].forEach(k=>arrOf(k).forEach(o=>{if(k==='audit'&&!o.id)o.id=uid();D.push({k,id:idOf(k,o),o})}));
+ ['order','party','article','exh','dist','preset','visitor','audit'].forEach(k=>arrOf(k).forEach(o=>{if(k==='audit'&&!o.id)o.id=uid();if(!idOf(k,o))return;D.push({k,id:idOf(k,o),o})}));
  Object.keys(S.follow).forEach(f=>D.push({k:'follow',id:f,o:S.follow[f]}));D.push({k:'settings',id:'main',o:{cc:S.settings.cc,plan:S.settings.plan}});return D}
 const ADMK=['exh','dist','preset','settings'],ADMDEL=['exh','dist','preset','settings','order','party','article'];
 function cloudDirty(){const m=S.cloud.meta,seen=new Set(),out=[],adm=isAdmin();
@@ -14668,7 +14668,7 @@ function tabbar(){
  t.innerHTML=b('book','Book')+b('orders','Orders')+b('dists','Distributors')+`<button class="${MORE_TABS.includes(V.tab)?'on':''}" data-act="moremenu">More</button>`}
 function moreMenu(){
  const it=[['customers','Retailers'],['products','Products'],['qr','QR codes'],['rep','Reports']];if(isAdmin()){it.unshift(['an','Analysis']);it.push(['setup','Setup'])};
- modal(`<h3 style="margin-top:0">More</h3><div style="display:flex;flex-direction:column;gap:10px">${it.map(([k,l])=>`<button data-act="gotab" data-arg="${k}" style="justify-content:flex-start;min-height:52px;font-size:13px">${l}</button>`).join('')}${bioShow()?`<button data-act="${bioMine()?'biooff':'bioon'}" style="justify-content:flex-start;min-height:52px;font-size:13px">${bioMine()?'Turn off Face ID on this phone':'Turn on Face ID / fingerprint'}</button>`:''}<button data-act="logout" style="justify-content:flex-start;min-height:52px;font-size:13px">Sign out</button></div><button class="themebtn wide" data-act="theme" data-label="1" style="margin-top:10px"></button><div class="row" style="margin-top:16px"><button data-act="closemodal">Close</button></div>`)}
+ modal(`<h3 style="margin-top:0">More</h3><div style="display:flex;flex-direction:column;gap:10px">${it.map(([k,l])=>`<button data-act="gotab" data-arg="${k}" style="justify-content:flex-start;min-height:52px;font-size:13px">${l}</button>`).join('')}${bioShow()?`<button data-act="${bioMine()?'biooff':'bioon'}" style="justify-content:flex-start;min-height:52px;font-size:13px">${bioMine()?'Turn off Face ID on this phone':'Turn on Face ID / fingerprint'}</button>`:''}<button data-act="bkpnow" style="justify-content:flex-start;min-height:52px;font-size:13px">Save backup${backupDue()?' <span style="color:var(--acc)">● due</span>':''}</button><button data-act="logout" style="justify-content:flex-start;min-height:52px;font-size:13px">Sign out</button></div><button class="themebtn wide" data-act="theme" data-label="1" style="margin-top:10px"></button><div class="row" style="margin-top:16px"><button data-act="closemodal">Close</button></div>`)}
 Object.assign(ACT,{moremenu:moreMenu,gotab(k){closeModal();V.tab=k;render()}});
 const CH={beige:'#d8c7a8',wood:'#7a5a3c',mouse:'#9a948c',pista:'#9aa77f',navy:'#2f3d5a',black:'#1f1f1f',white:'#f4f2ee',grey:'#9a9a9a',gray:'#9a9a9a',olive:'#6b6b3a',brown:'#6b4a32',khaki:'#b5a577',cream:'#efe4cc',blue:'#3b5f8a',green:'#4f7a52',maroon:'#6e2a35',charcoal:'#3d3d3d',sand:'#d4bf99',coffee:'#5a4030',tan:'#b89868',stone:'#b9b2a4',steel:'#7d8791',sky:'#9dc0dc',rust:'#a24e2c',mustard:'#c9a227',peach:'#eab69f',pink:'#e5aeb7',red:'#a63030',teal:'#3f7f7a',wine:'#5e2531',mint:'#b9d8c4',lavender:'#b9a9d0',ivory:'#f1ead6',silver:'#b8b8b8',taupe:'#8b7b6b',camel:'#b88a55',denim:'#41597f',coal:'#2b2b2b',ash:'#aaa8a2',lemon:'#e9dc8a',orange:'#d9803a',purple:'#6d4a7c',yellow:'#d9bf4a'};
 function colHex(n){const k=String(n||'').toLowerCase();if(CH[k])return CH[k];for(const w in CH)if(k.includes(w))return CH[w];let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))%360;return'hsl('+(20+h%40)+',18%,'+(55+h%20)+'%)'}
