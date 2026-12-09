@@ -14401,7 +14401,7 @@ function cloudCollect(){const D=[];
  Object.keys(S.follow).forEach(f=>D.push({k:'follow',id:f,o:S.follow[f]}));D.push({k:'settings',id:'main',o:{cc:S.settings.cc,plan:S.settings.plan}});return D}
 const ADMK=['exh','dist','preset','settings'],ADMDEL=['exh','dist','preset','settings','order','party','article'];
 function cloudDirty(){const m=S.cloud.meta,seen=new Set(),out=[],adm=isAdmin();
- cloudCollect().forEach(d=>{const key=d.k+'|'+d.id;seen.add(key);if(d.k==='audit'&&m[key]!=null)return;d.h=dh(d.o);if(m[key]!==d.h&&(adm||!ADMK.includes(d.k)))out.push(d)});
+ cloudCollect().forEach(d=>{const key=d.k+'|'+d.id;seen.add(key);if(d.k==='audit'&&m[key]!=null)return;d.h=dh(d.o);if(m[key]!==d.h&&(adm||!ADMK.includes(d.k)||(d.k==='dist'&&m[key]===undefined)))out.push(d)});
  const dels=Object.keys(m).filter(key=>!seen.has(key)&&!key.startsWith('audit|')&&(adm||!ADMDEL.includes(key.split('|')[0])));
  return{out,dels}}
 function cloudApply(d,force){const k=d.kind,key=k+'|'+d.id,m=S.cloud.meta,loc=localOf(k,d.id);
@@ -15073,12 +15073,12 @@ viewDists=function(){
  (D.length?`<div class="dgrid">${D.map(d=>{const e=m[d.id]||{n:0,p:0},c=S.parties.filter(p=>p.distId===d.id).length;return`<div class="dcard" data-act="dopen" data-arg="${d.id}" style="cursor:pointer"><div class="dl">${d.logo?`<img src="${d.logo}">`:LG(34,'mark','faded')}</div><div class="db"><div class="dn">${esc(d.name)}</div>
  <div class="muted">${esc([d.city,d.phone].filter(Boolean).join(' · ')||'No contact details yet')}</div>
  <div class="dm"><div><b>${c}</b><span>Retailers</span></div><div><b>${e.n}</b><span>Orders</span></div><div><b>${e.p}</b><span>Pieces</span></div></div></div>
- <div class="df"><button class="sm" data-act="dopen" data-arg="${d.id}">Open</button><button class="sm" data-act="dedit" data-arg="${d.id}">Edit</button><button class="sm d" data-act="ddel" data-arg="${d.id}">Delete</button></div></div>`}).join('')}</div>`:empty('No distributors yet'))};
+ <div class="df"><button class="sm" data-act="dopen" data-arg="${d.id}">Open</button>${isAdmin()?`<button class="sm" data-act="dedit" data-arg="${d.id}">Edit</button><button class="sm d" data-act="ddel" data-arg="${d.id}">Delete</button>`:''}</div></div>`}).join('')}</div>`:empty('No distributors yet'))};
 function distDetail(id){
  const d=S.settings.distributors.find(x=>x.id===id),cs=S.parties.filter(p=>p.distId===id).sort((a,b)=>a.name.localeCompare(b.name)),st=distStats(id);
  const tn=Object.values(st).reduce((a,e)=>a+e.n,0),tp=Object.values(st).reduce((a,e)=>a+e.p,0);
  const row=(l,v)=>`<div class="drow"><span>${l}</span><b>${v?esc(v):'<i class="muted">Not added</i>'}</b></div>`;
- return pagehead('Distributor',esc(d.name),`<button data-act="dback">← All distributors</button><button data-act="dedit" data-arg="${id}">Edit details</button><button class="p" data-act="dcadd" data-arg="${id}">＋ Add retailer</button>`)+
+ return pagehead('Distributor',esc(d.name),`<button data-act="dback">← All distributors</button>${isAdmin()?`<button data-act="dedit" data-arg="${id}">Edit details</button>`:''}<button class="p" data-act="dcadd" data-arg="${id}">＋ Add retailer</button>`)+
  `<div class="dinfo card"><div class="dl2">${d.logo?`<img src="${d.logo}">`:LG(40,'mark','faded')}</div><div class="dtext">${row('Name',d.name)}${row('City',d.city)}${row('Contact number',d.phone)}</div>
  <div class="dm"><div><b>${cs.length}</b><span>Retailers</span></div><div><b>${tn}</b><span>Orders</span></div><div><b>${tp}</b><span>Pieces</span></div></div></div>
  <h3 style="margin-top:22px">Retailers of ${esc(d.name)}</h3>
@@ -15102,6 +15102,11 @@ async function homeScan(){V.chk={n:0,ok:0,bad:0};V.tab='book';render();await cam
  const a=$('#camcust');if(a)a.textContent='Scan check';const b=$('#camord');if(b)b.textContent='Close';setMsg('muted','Point at any tag – the app shows what it reads')}
 function reviewPDF(){const o=ord(),w=o.work;const s={no:o.no,date:o.date,party:w.party,lines:w.lines.filter(l=>sumQ(l.q)>0),sig:null,signedAt:null,rev:o.rev||0,dispatch:w.dispatch||'',tags:w.tags||[],note:w.note||'',dist:distOf(o),exh:exhOf(o),draft:true};const f=pdfFile(s);dl(f,f.name);toast('PDF saved (not yet signed)',2500)}
 Object.assign(ACT,{homescan(){homeScan()},revprint(){window.print()},revpdf(){if(!linesPcs(ord().work.lines))return toast('Add some pieces first');reviewPDF()}});
+
+/* staff may add distributors, only an admin may edit or delete them */
+{const _de=ACT.dedit,_dd=ACT.ddel;
+ ACT.dedit=function(id){if(id&&!isAdmin())return toast('Only an admin can change a distributor',3500);return _de(id)};
+ ACT.ddel=function(id){if(!isAdmin())return toast('Only an admin can delete a distributor',3500);return _dd(id)}}
 
 (async()=>{
  try{S=await DB.get('state')}catch(e){}
