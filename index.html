@@ -568,6 +568,10 @@ html[data-theme=dark] .bk{background:var(--acc);color:#141a22;border-radius:10px
 /* v0.17.20: active top-nav pill – no dark crescent under it, compact height, even gap */
 html header#top button.on{border-color:transparent!important;border-bottom-color:transparent!important;border-top-color:transparent!important;min-height:44px;padding-top:6px;padding-bottom:6px}
 @media(min-width:1101px){html header#top nav button{min-height:44px;padding-top:6px;padding-bottom:6px;gap:10px}}
+
+/* v0.17.22: Home button strip */
+#homebar{padding:6px 0 4px;margin:0 0 4px}
+#homebar button{min-height:40px;padding:0 16px;font-weight:700;letter-spacing:.06em}
 </style>
 </head>
 <body>
@@ -15191,6 +15195,15 @@ if(typeof ICA!=='undefined'){ICA.waret='wa';ICA.wadist='wa';ICA.wadshare='wa'}
    const fix=l=>{if(l&&l.art===a.code&&l.col===old){l.col=nc;l.colName=nm}};(S.orders||[]).forEach(o=>{(o.lines||[]).forEach(fix);if(o.work)(o.work.lines||[]).forEach(fix)});
    c.code=nc;c.name=nm;n++}));
   S.colourV=1;if(n){try{logA('colour codes','changed to AFOX 3-letter codes',n+' colours')}catch(e){}save()}}catch(e){}}})();
+
+/* ---------- Home button on every page ---------- */
+ACT.gohome=function(){const had=V.cur&&ord&&ord()&&ord().work&&linesPcs(ord().work.lines)>0;try{if(CAM.on)camStop()}catch(e){}try{closeModal()}catch(e){}
+ V.review=false;V.cur=null;V.np=null;V.hm=true;V.tab='book';V.dd='';V.chk=null;render();window.scrollTo(0,0);if(had)toast('Order saved as a draft – open it from “Parked orders” below',4500)};
+(function(){const _r=render;render=function(){_r();try{const m=document.getElementById('main');if(!m||needLogin())return;
+ const home=V.tab==='book'&&!V.cur;const old=document.getElementById('homebar');if(old)old.remove();
+ if(!home){const b=document.createElement('div');b.id='homebar';b.className='noprint';b.innerHTML='<button class="sm" data-act="gohome" aria-label="Back to home">⌂ Home</button>';m.insertBefore(b,m.firstChild)}
+ const br=document.querySelector('header#top .brand');if(br&&!br.dataset.h){br.dataset.h=1;br.style.cursor='pointer';br.setAttribute('data-act','gohome')}}catch(e){}}})();
+if(typeof ICA!=='undefined')ICA.gohome='arrow';
 
 (async()=>{
  try{S=await DB.get('state')}catch(e){}
