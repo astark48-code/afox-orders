@@ -555,6 +555,15 @@ html .notechip b{color:var(--acc)}html .notechip a{color:var(--acc)}
 html[data-theme=dark] tr.flash td,html[data-theme=dark] tr.flash{background:rgba(255,154,77,.22)!important;color:var(--ink)}
 html .dsp.need{background:var(--bg);border-color:var(--acc)}
 html[data-theme=dark] .bk{background:var(--acc);color:#141a22;border-radius:10px}
+
+.lbl.roll{flex-direction:row;align-items:center;justify-content:flex-start;gap:3mm;padding:0 3mm;width:80mm;min-height:40mm;height:40mm;text-align:left;border:1px dashed #999}
+.labels:has(.lbl.roll){grid-template-columns:repeat(auto-fill,80mm)}
+.lbl.roll .qr{width:31mm;height:31mm;flex:none}
+.lbl.roll .rt{display:flex;flex-direction:column;gap:.6mm;min-width:0}
+.lbl.roll .rt i{font:700 2.4mm/1 system-ui,sans-serif;color:#777;letter-spacing:.12em}
+.lbl.roll .rt b{font-size:6mm;line-height:1.1}.lbl.roll .rt em{font:700 4.2mm/1.1 system-ui,sans-serif}
+.lbl.roll .rt u{text-decoration:none;font:400 3.5mm/1.1 system-ui,sans-serif;color:#444}
+.lbl.roll .rt span{font:700 4.2mm/1.1 system-ui,sans-serif;color:#000;letter-spacing:0;text-transform:none;margin-top:1.5mm}
 </style>
 </head>
 <body>
@@ -13587,7 +13596,7 @@ function viewOrder(){
   <button class="p" data-act="close">Close order →</button><button class="g" data-act="waorder">WhatsApp</button>
   <button data-act="exit">${rev?'Discard revision':'Park · next retailer'}</button></div>
  ${noteOf(p)?`<div class="notechip"><b>NOTE</b> ${esc(noteOf(p))} <a data-act="editnote">edit</a></div>`:`<div class="muted" style="margin:-4px 0 8px"><a data-act="editnote" style="cursor:pointer;text-decoration:underline">+ add a note for this retailer</a></div>`}
- <div class="scanbar"><b>${LG(20,'mark','inv')} SCAN</b><input id="scan" autocomplete="off" placeholder="Scan the article QR, then each colour QR…"><button data-act="camstart" class="camb">Scan with camera</button><div id="msg" class="${V.msg?V.msg.c:'muted'}">${V.msg?esc(V.msg.t):'Ready'}</div></div>
+ <div class="scanbar"><b>${LG(20,'mark','inv')} SCAN</b><input id="scan" autocomplete="off" placeholder="Scan the article QR – then pick colours…"><button data-act="camstart" class="camb">Scan with camera</button><div id="msg" class="${V.msg?V.msg.c:'muted'}">${V.msg?esc(V.msg.t):'Ready'}</div></div>
  ${art?`<div class="card">${art.photo?`<img class="pth" style="float:right;margin-left:12px" src="${art.photo}" data-act="pview" data-arg="${esc(art.code)}" alt="">`:''}<b style="font-size:16px">${esc(art.code)}</b> <span class="muted">MRP ${art.mrp}</span>
   <div class="chips">${art.colours.map(c=>{const on=w.lines.some(l=>l.art===art.code&&l.col===c.code);return`<span class="chip ${on?'on':''}" data-act="chip" data-arg="${art.code}|${c.code}">${esc(c.name)} <small>${esc(c.code)}</small></span>`}).join('')}</div>
   <button class="sm" data-act="allcols">Select whole card</button> <span class="muted">then tap a colour to remove exceptions</span>
@@ -13899,19 +13908,41 @@ function saveDist(){
 
 
 /* ================= products & QR ================= */
-const LBL={s:{w:30,h:38,q:22,f1:6.5,f2:5,mc:16,n:'Small 30×38 mm'},m:{w:40,h:48,q:32,f1:8,f2:6,mc:22,n:'Medium 40×48 mm'},l:{w:55,h:64,q:47,f1:10,f2:7.5,mc:30,n:'Large 55×64 mm'}};
-V.pr={q:'',sel:new Set()};V.qr={sel:null,art:true,col:true,size:'m',mrp:true,copies:1,extra:[]};
+const LBL={t:{w:80,h:40,q:30,roll:1,n:'Roll 80×40 mm – TSC TA220 / TE224'},s:{w:30,h:38,q:22,f1:6.5,f2:5,mc:16,n:'Small 30×38 mm'},m:{w:40,h:48,q:32,f1:8,f2:6,mc:22,n:'Medium 40×48 mm'},l:{w:55,h:64,q:47,f1:10,f2:7.5,mc:30,n:'Large 55×64 mm'}};
+V.pr={q:'',sel:new Set()};V.qr={sel:null,art:true,col:false,size:'t',mrp:true,copies:1,extra:[]};
 function qrSvg(t){const q=qrcode(0,'M');q.addData(String(t));q.make();return q.createSvgTag({cellSize:4,margin:8,scalable:true})}
 const qrOf=a=>a.barcode||a.code, qrOfC=(a,c)=>c.barcode||(a.code+'-'+c.code);
 const AFOX_COLOURS=[['WHT','White'],['CRM','Cream'],['BEG','Beige'],['KHK','Khaki'],['BRN','Brown'],['COF','Coffee'],['PST','Pista'],['CMT','Cement'],['LGY','Light Grey'],['DGY','Dark Grey'],['OLV','Olive'],['MOU','Mouse'],['NVY','Navy Blue'],['BLK','Black'],['WOD','Wood']];
 const stockNum=c=>c.stock!==''&&c.stock!=null&&!isNaN(+c.stock)?+c.stock:0;
 function qrItems(codes,o){
  const out=[];codes.forEach(c=>{const a=artOf(c);if(!a)return;
-  if(o.art)out.push({t:qrOf(a),a:1,l1:a.code,l2:o.mrp?'Article · MRP '+a.mrp:'Article'});
-  if(o.col)a.colours.forEach(k=>out.push({t:qrOfC(a,k),l1:a.code+' · '+k.name,l2:'Colour '+k.code+(o.mrp?' · MRP '+a.mrp:'')}))});
+  if(o.art)out.push({t:qrOf(a),a:1,ac:a.code,mrp:o.mrp?a.mrp:'',l1:a.code,l2:o.mrp?'Article · MRP '+a.mrp:'Article'});
+  if(o.col)a.colours.forEach(k=>out.push({t:qrOfC(a,k),ac:a.code,cn:k.name,cc:k.code,mrp:o.mrp?a.mrp:'',l1:a.code+' · '+k.name,l2:'Colour '+k.code+(o.mrp?' · MRP '+a.mrp:'')}))});
  const n=Math.max(1,Math.min(50,o.copies|0||1)),res=[];out.forEach(x=>{for(let i=0;i<n;i++)res.push(x)});return res}
-const lblHTML=x=>`<div class="lbl ${x.a?'art':''}"><div class="qr">${qrSvg(x.t)}</div><b>${esc(x.l1)}</b><span>${esc(x.l2)}</span></div>`;
-function qrPDF(items,size){
+const lblHTML=x=>V.qr&&LBL[V.qr.size]&&LBL[V.qr.size].roll?rollHTML(x):`<div class="lbl ${x.a?'art':''}"><div class="qr">${qrSvg(x.t)}</div><b>${esc(x.l1)}</b><span>${esc(x.l2)}</span></div>`;
+const rollHTML=x=>`<div class="lbl roll"><div class="qr">${qrSvg(x.t)}</div><div class="rt"><i>AFOX</i>${x.ac?`<b>${esc(x.ac)}</b>${x.cn?`<em>${esc(x.cn)}</em><u>${esc(x.cc)}</u>`:'<em>Article</em>'}${x.mrp?`<span>MRP ${esc(x.mrp)}</span>`:''}`:`<b>${esc(x.l1)}</b><span>${esc(x.l2)}</span>`}</div></div>`;
+function qrRollPDF(items){const doc=new window.jspdf.jsPDF({unit:'mm',format:[80,40],orientation:'landscape'});
+ items.forEach((it,i)=>{if(i)doc.addPage([80,40],'landscape');
+  const q=qrcode(0,'M');q.addData(String(it.t));q.make();const n=q.getModuleCount(),qs=31,cell=qs/n,qx=3,qy=(40-qs)/2;
+  doc.setFillColor(0,0,0);for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))doc.rect(qx+c*cell,qy+r*cell,cell+.015,cell+.015,'F');
+  const x=38,W=40;doc.setTextColor(0);
+  doc.setFont('helvetica','bold').setFontSize(7).setTextColor(110).text('AFOX',x,6.5);
+  if(it.ac){doc.setFont('helvetica','bold').setFontSize(it.ac.length>9?15:18).setTextColor(0).text(it.ac,x,15);
+   if(it.cn){doc.setFontSize(it.cn.length>12?10:12).text(doc.splitTextToSize(it.cn,W)[0],x,22.5);doc.setFont('helvetica','normal').setFontSize(10).setTextColor(70).text(it.cc,x,28.5)}
+   else{doc.setFont('helvetica','normal').setFontSize(10).setTextColor(70).text('Article',x,22.5)}
+   if(it.mrp)doc.setFont('helvetica','bold').setFontSize(12).setTextColor(0).text('MRP '+it.mrp,x,36)}
+  else{doc.setFont('helvetica','bold').setFontSize(12).setTextColor(0).text(doc.splitTextToSize(String(it.l1),W).slice(0,2),x,16);doc.setFont('helvetica','normal').setFontSize(9).setTextColor(70).text(String(it.l2),x,30)}});
+ doc.setTextColor(0);return{doc}}
+const tsAscii=t=>String(t==null?'':t).replace(/[^\x20-\x7e]/g,' ').replace(/"/g,"'").trim();
+function qrTSPL(items){const L=[];items.forEach(it=>{const q=tsAscii(it.t);
+  L.push('SIZE 80 mm,40 mm','GAP 3 mm,0 mm','DIRECTION 1','REFERENCE 0,0','DENSITY 10','SPEED 3','CLS','QRCODE 24,48,M,8,A,0,"'+q+'"','TEXT 296,24,"2",0,1,1,"AFOX"');
+  if(it.ac){L.push('TEXT 296,56,"4",0,1,1,"'+tsAscii(it.ac)+'"');
+   if(it.cn){L.push('TEXT 296,112,"3",0,1,1,"'+tsAscii(it.cn).slice(0,20)+'"','TEXT 296,152,"3",0,1,1,"'+tsAscii(it.cc)+'"')}else L.push('TEXT 296,112,"3",0,1,1,"Article"');
+   if(it.mrp)L.push('TEXT 296,216,"4",0,1,1,"MRP '+tsAscii(it.mrp)+'"')}
+  else{L.push('TEXT 296,56,"3",0,1,1,"'+tsAscii(it.l1).slice(0,20)+'"','TEXT 296,112,"2",0,1,1,"'+tsAscii(it.l2).slice(0,24)+'"')}
+  L.push('PRINT 1,1','')});return L.join('\r\n')}
+function dlTSC(items){dl(new Blob([qrTSPL(items)],{type:'application/octet-stream'}),'AFOX_labels_TSC_'+today()+'.prn');toast(items.length+' labels – TSC file downloaded')}
+function qrPDF(items,size){if(LBL[size]&&LBL[size].roll)return qrRollPDF(items);
  const d=LBL[size],doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),g=2,M=10;
  const cols=Math.max(1,Math.floor((210-2*M+g)/(d.w+g))),rows=Math.max(1,Math.floor((297-2*M+g)/(d.h+g))),per=cols*rows,x0=(210-(cols*d.w+(cols-1)*g))/2;
  const fit=t=>t.length>d.mc?t.slice(0,d.mc-2)+'..':t;
@@ -13922,7 +13953,7 @@ function qrPDF(items,size){
   doc.setFont('helvetica','bold').setFontSize(d.f1).setTextColor(0).text(fit(it.l1),x+d.w/2,qy+d.q+3.6,{align:'center'});
   doc.setFont('helvetica','normal').setFontSize(d.f2).setTextColor(90).text(fit(it.l2),x+d.w/2,qy+d.q+3.6+d.f2*.45+1.4,{align:'center'})});
  doc.setLineDashPattern([],0);doc.setTextColor(0);return{doc,cols,rows,per}}
-function dlQR(items,size){const r=qrPDF(items,size);dl(r.doc.output('blob'),'AFOX_QR_labels_'+today()+'.pdf');toast(items.length+' QR labels downloaded')}
+function dlQR(items,size){const r=qrPDF(items,size);dl(r.doc.output('blob'),'AFOX_QR_labels_'+(LBL[size]&&LBL[size].roll?'80x40_':'')+today()+'.pdf');toast(items.length+' QR labels downloaded')}
 
 function bookedByArt(){const m={};S.orders.filter(o=>o.status==='confirmed').forEach(o=>o.lines.forEach(l=>{m[l.art]=(m[l.art]||0)+sumQ(l.q)}));return m}
 function viewProducts(){
@@ -13943,7 +13974,7 @@ const pthumb=a=>a.photo?`<img class="pth" src="${a.photo}" data-act="pview" data
 function photoBox(){return V.pphoto?`<img src="${V.pphoto}" style="height:150px;display:block">`:'<div class="pth none" style="width:120px;height:150px">no photo</div>'}
 function prodForm(code){
  const a=code?artOf(code):{code:'',name:'',mrp:'',barcode:'',colours:[]};V.pe=code||'';V.pphoto=a.photo||'';
- const row=(c,ex)=>`<tr class="pc-row"><td><select class="pc-code" ${ex?'disabled':''} style="width:150px"><option value="" ${c.code?'':'selected'}>Choose colour…</option>${c.code&&!AFOX_COLOURS.some(x=>x[0]===c.code)?`<option value="${esc(c.code)}" selected>${esc(c.code)} (old code)</option>`:''}${AFOX_COLOURS.map(x=>`<option value="${x[0]}" ${x[0]===c.code?'selected':''}>${x[0]} – ${x[1]}</option>`).join('')}</select></td><td><input class="pc-name" value="${esc(c.name)}" ${AFOX_COLOURS.some(x=>x[0]===c.code)||!c.code?'readonly':''}></td><td style="display:none"><input class="pc-stock" value="${esc(c.stock)}" inputmode="numeric" style="width:76px"></td><td><select class="pc-sample"><option ${c.sample!=='N'?'selected':''}>Y</option><option ${c.sample==='N'?'selected':''}>N</option></select></td><td><input class="pc-qr" value="${esc(c.barcode&&a.code&&c.barcode!==a.code+'-'+c.code?c.barcode:'')}" placeholder="auto" style="width:130px"></td><td><button class="sm d" data-act="prm">✕</button></td></tr>`;
+ const row=(c,ex)=>`<tr class="pc-row"><td><select class="pc-code" ${ex?'disabled':''} style="width:150px"><option value="" ${c.code?'':'selected'}>Choose colour…</option>${c.code&&!AFOX_COLOURS.some(x=>x[0]===c.code)?`<option value="${esc(c.code)}" selected>${esc(c.code)} (old code)</option>`:''}${AFOX_COLOURS.map(x=>`<option value="${x[0]}" ${x[0]===c.code?'selected':''}>${x[0]} – ${x[1]}</option>`).join('')}</select></td><td><input class="pc-name" value="${esc(c.name)}" ${AFOX_COLOURS.some(x=>x[0]===c.code)||!c.code?'readonly':''}></td><td style="display:none"><input class="pc-stock" value="${esc(c.stock)}" inputmode="numeric" style="width:76px"></td><td><select class="pc-sample"><option ${c.sample!=='N'?'selected':''}>Y</option><option ${c.sample==='N'?'selected':''}>N</option></select></td><td style="display:none"><input class="pc-qr" value="${esc(c.barcode&&a.code&&c.barcode!==a.code+'-'+c.code?c.barcode:'')}" placeholder="auto" style="width:130px"></td><td><button class="sm d" data-act="prm">✕</button></td></tr>`;
  V.prow=row;
  modal(`<h3>${code?'Edit product':'Add product'}</h3>
  <div class="row" style="align-items:flex-end;margin-bottom:14px"><div id="pp-prev">${photoBox()}</div>
@@ -13954,9 +13985,9 @@ function prodForm(code){
  <h3>Usual size pack <span class="muted">(optional — one tap applies it to every colour while booking)</span></h3>
  <div class="scroll"><table><thead><tr>${SIZES.map(z=>`<th class="n">${z}</th>`).join('')}</tr></thead><tbody><tr>${SIZES.map(z=>`<td><input class="q pk-q" data-s="${z}" value="${(a.pack&&a.pack.q&&a.pack.q[z])||''}" inputmode="numeric" style="width:38px;text-align:center"></td>`).join('')}</tr></tbody></table></div>
  <h3>Colours</h3><div class="row" style="margin-bottom:10px"><label style="flex:1">Add a colour<select id="pp-quick"><option value="">Choose colour…</option>${AFOX_COLOURS.map(x=>`<option value="${x[0]}">${x[0]} – ${x[1]}</option>`).join('')}</select></label><button data-act="pquick">Add</button></div>
- <div class="scroll"><table><thead><tr><th>Code</th><th>Colour name</th><th style="display:none">Stock</th><th>Sample</th><th>QR content</th><th></th></tr></thead><tbody id="pc-body">${a.colours.map(c=>row(c,true)).join('')}</tbody></table></div>
+ <div class="scroll"><table><thead><tr><th>Code</th><th>Colour name</th><th style="display:none">Stock</th><th>Sample</th><th style="display:none">QR content</th><th></th></tr></thead><tbody id="pc-body">${a.colours.map(c=>row(c,true)).join('')}</tbody></table></div>
  <div class="row" style="margin-top:10px"><button class="sm" data-act="pcol">＋ Add colour</button></div>
- <p class="muted">QR codes are generated automatically — one for the article and one for each colour. Leave “QR content” on auto unless your stickers already carry other text.</p>
+ <p class="muted">One QR code per article. After scanning it, the operator taps the colours the buyer chose from the colour chart.</p>
  <div class="row" style="margin-top:14px"><button class="p" data-act="psave">Save product &amp; generate QR</button><button data-act="closemodal">Cancel</button></div>`,'900px')}
 function saveProd(){
  const code=$('#pp-code').value.trim(),mrp=+$('#pp-mrp').value,name=$('#pp-name').value.trim(),aq=$('#pp-qr').value.trim();
@@ -13975,8 +14006,8 @@ function saveProd(){
  const ex=artOf(code);if(ex)Object.assign(ex,art);else S.articles.push(art);
  logA(ex?'edit product':'add product',code,'');save();closeModal();render();qrConfirm(code)}
 function qrConfirm(code){
- const items=qrItems([code],{art:true,col:true,mrp:true,copies:1});
- modal(`<h3>Saved — QR codes generated</h3><p class="muted">${items.length} QR codes for ${esc(code)}: one for the article and one per colour.</p>
+ const items=qrItems([code],{art:true,col:false,mrp:true,copies:1});
+ modal(`<h3>Saved — QR codes generated</h3><p class="muted">${items.length} QR code for ${esc(code)}: one per article. Colours are picked on the phone after scanning.</p>
  <div class="labels" style="--lw:30mm;--lh:38mm;--qs:22mm">${items.map(lblHTML).join('')}</div>
  <div class="row" style="margin-top:18px"><button class="p" data-act="qrpdfone" data-arg="${esc(code)}">Download QR labels (PDF)</button><button data-act="pqr" data-arg="${esc(code)}">Open in QR codes</button><button data-act="closemodal">Close</button></div>`,'820px')}
 function viewQR(){
@@ -13985,14 +14016,14 @@ function viewQR(){
  const items=qrItems(codes,q).concat(q.extra.map(x=>({t:x.t,l1:x.c||x.t,l2:'Custom'})));
  const cols=Math.max(1,Math.floor((210-20+2)/(d.w+2))),rows=Math.max(1,Math.floor((297-20+2)/(d.h+2))),pages=Math.ceil(items.length/(cols*rows));
  const chk=(id,l,v)=>`<label style="flex-direction:row;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)"><input type="checkbox" id="${id}" ${v?'checked':''}> ${l}</label>`;
- return testCard()+pagehead('Generator','QR codes',`<button class="p" data-act="qrpdf" ${items.length?'':'disabled'}>⬇ Download PDF</button><button data-act="doprint" ${items.length?'':'disabled'}>Print</button>`)+
- `<div class="qrlay"><div class="qrctl noprint"><div class="card"><h3>Include</h3>${chk('qo-art','Article QR codes (trouser tag)',q.art)}${chk('qo-col','Colour QR codes (swatch card)',q.col)}${chk('qo-mrp','Show MRP on label',q.mrp)}
+ return testCard()+pagehead('Generator','QR codes',`<button class="p" data-act="qrpdf" ${items.length?'':'disabled'}>⬇ Download PDF</button>${d.roll?`<button data-act="qrtsc" ${items.length?'':'disabled'}>⬇ TSC printer file</button>`:`<button data-act="doprint" ${items.length?'':'disabled'}>Print</button>`}`)+
+ `<div class="qrlay"><div class="qrctl noprint"><div class="card"><h3>Include</h3>${chk('qo-art','Article QR codes (trouser tag)',q.art)}${chk('qo-mrp','Show MRP on label',q.mrp)}
   <div class="row" style="margin-top:14px"><label>Label size<select id="qo-size">${Object.entries(LBL).map(([k,v])=>`<option value="${k}" ${k===q.size?'selected':''}>${v.n}</option>`).join('')}</select></label><label style="display:none">Copies each<input id="qo-copies" type="number" min="1" max="50" value="${q.copies}" style="width:80px"></label></div></div>
   <div class="card"><h3>Products <span class="muted">${codes.length}/${S.articles.length}</span></h3><div class="row" style="margin-bottom:8px"><button class="sm" data-act="qrall">Select all</button><button class="sm" data-act="qrnone">None</button></div>
   <div class="plist">${S.articles.map(a=>`<label class="pitem"><input type="checkbox" class="qsel" data-k="${esc(a.code)}" ${q.sel.has(a.code)?'checked':''}><span><b>${esc(a.code)}</b> <span class="muted">${a.colours.length} colours</span></span></label>`).join('')||'<span class="muted">No products yet</span>'}</div></div>
   <div class="card"><h3>Custom QR</h3><div class="row" style="flex-direction:column;align-items:stretch"><label>Text or code<input id="qx-t" placeholder="e.g. AF-9999"></label><label>Caption (optional)<input id="qx-c"></label><button data-act="qxadd">Add custom QR</button></div>
   ${q.extra.map((x,i)=>`<div class="row" style="margin-top:8px;align-items:center"><span>${esc(x.c||x.t)}</span><button class="sm d right" data-act="qxrm" data-arg="${i}">✕</button></div>`).join('')}</div></div>
- <div class="qrprev"><p class="muted noprint" style="margin-top:0"><b>${items.length}</b> labels · <b>${pages||0}</b> A4 page(s) · ${cols}×${rows} per page. Print at 100% scale on sticker sheets, or download the PDF.</p>
+ <div class="qrprev"><p class="muted noprint" style="margin-top:0"><b>${items.length}</b> labels · ${d.roll?'one label per page, 80 × 40 mm. Send the PDF to the TSC printer with paper size 80 × 40 mm and gap sensing, or download the TSC printer file.':`<b>${pages||0}</b> A4 page(s) · ${cols}×${rows} per page. Print at 100% scale on sticker sheets, or download the PDF.`}</p>
  ${items.length?`<div class="labels" style="--lw:${d.w}mm;--lh:${d.h}mm;--qs:${d.q}mm">${items.map(lblHTML).join('')}</div>`:empty('Select at least one product')}</div></div>`}
 
 /* ================= setup ================= */
@@ -14056,8 +14087,9 @@ const ACT={
  pquick(){const el=$('#pp-quick'),code=el.value;if(!code)return toast('Choose a colour first');const have=new Set($$('#pc-body .pc-code').map(i=>i.value.trim().toLowerCase()));if(have.has(code.toLowerCase())){el.value='';return toast(code+' is already added')}const nm=(AFOX_COLOURS.find(x=>x[0]===code)||[0,code])[1];$('#pc-body').insertAdjacentHTML('beforeend',V.prow({code,name:nm,stock:'',sample:'Y',barcode:''},false));el.value=''},
  pdel(c){if(S.orders.some(o=>o.status!=='cancelled'&&o.lines.concat(o.work?o.work.lines:[]).some(l=>l.art===c)))return toast(c+' is used in orders – cannot delete');if(!confirm('Delete '+c+' and its QR codes?'))return;logA('delete product',c,'');S.articles=S.articles.filter(a=>a.code!==c);V.pr.sel.delete(c);if(V.qr.sel)V.qr.sel.delete(c);save();render()},
  pbulkqr(){V.qr.sel=new Set(V.pr.sel);V.tab='qr';closeModal();render()},pbulkall(){V.qr.sel=null;V.tab='qr';render()},pqr(c){V.qr.sel=new Set([c]);V.tab='qr';closeModal();render()},
+ qrtsc(){const q=V.qr,items=qrItems(S.articles.filter(a=>q.sel.has(a.code)).map(a=>a.code),q).concat(q.extra.map(x=>({t:x.t,l1:x.c||x.t,l2:'Custom'})));dlTSC(items)},
  qrpdf(){const q=V.qr,items=qrItems(S.articles.filter(a=>q.sel.has(a.code)).map(a=>a.code),q).concat(q.extra.map(x=>({t:x.t,l1:x.c||x.t,l2:'Custom'})));dlQR(items,q.size)},
- qrpdfone(c){dlQR(qrItems([c],{art:true,col:true,mrp:true,copies:1}),'m')},
+ qrpdfone(c){dlQR(qrItems([c],{art:true,col:false,mrp:true,copies:1}),'m')},
  qrall(){V.qr.sel=new Set(S.articles.map(a=>a.code));render()},qrnone(){V.qr.sel=new Set();render()},
  qxadd(){const t=$('#qx-t').value.trim();if(!t)return toast('Type the text for the QR');V.qr.extra.push({t,c:$('#qx-c').value.trim()});render()},qxrm(i){V.qr.extra.splice(+i,1);render()},camstart(){camStart()},camstop(){camStop()},cedit(id){custForm(id)},pphotorm(){V.pphoto='';$('#pp-prev').innerHTML=photoBox()},pview(c){const a=artOf(c);if(!a||!a.photo)return;modal(`<h3>${esc(a.code)}${a.name?' · '+esc(a.name):''}</h3><img src="${a.photo}" style="max-width:100%;max-height:70vh;display:block;margin:0 auto"><p class="muted">MRP ${a.mrp} · ${a.colours.map(x=>esc(x.name)).join(', ')}</p><div class="row"><button data-act="closemodal">Close</button></div>`,'640px')},csave(){saveCust()},expcust(){exportCustomers()},
  cdel(id){const e=custStats()[id];if(e&&e.n)return toast('Has '+e.n+' confirmed order(s) – cannot delete');if(!confirm('Delete this retailer?'))return;logA('delete retailer',(S.parties.find(p=>p.id===id)||{}).name,'');S.parties=S.parties.filter(p=>p.id!==id);save();render()},
@@ -14367,7 +14399,7 @@ function v8change(t){
  return false}
 const testCard=()=>`<div class="card" style="margin-bottom:14px"><h3>Test before you print thousands</h3><div class="row"><button data-act="qrtest">Print a test sheet (3 labels)</button><button data-act="scancheck" class="${V.sc?'p':''}">${V.sc?'Scanning… tap to stop':'Scan check with camera'}</button></div>
  <p class="muted">1) Print the test sheet on your real tag stock. 2) Tap Scan check and scan each label from about 30 cm, in dim light, with the label slightly curved. 3) Print the rest only if every label reads ✓.</p></div>`;
-Object.assign(ACT,{qrtest(){const a=S.articles[0];if(!a)return toast('Add a product first');const it=qrItems([a.code],{art:true,col:true,mrp:true,copies:1}).slice(0,3);dlQR(it,V.qr.size)}});
+Object.assign(ACT,{qrtest(){const a=S.articles[0];if(!a)return toast('Add a product first');const it=qrItems(S.articles.slice(0,3).map(x=>x.code),{art:true,col:false,mrp:true,copies:1});dlQR(it,V.qr.size)}});
 function scanCheck(){if(V.sc||CAM.on){camStop();render();return}V.sc={n:0,ok:0,bad:0};camStart()}
 
 /* ---------- installable app (only when served over http/https) ---------- */
@@ -14578,7 +14610,7 @@ function viewOrder(){
   <button class="p" data-act="close">Close order →</button><button class="g" data-act="waorder">WhatsApp</button>
   <button data-act="exit">${rev?'Discard revision':'Park · next retailer'}</button></div>
  ${noteOf(p)?`<div class="notechip"><b>NOTE</b> ${esc(noteOf(p))} <a data-act="editnote">edit</a></div>`:`<div class="muted" style="margin:-4px 0 8px"><a data-act="editnote" style="cursor:pointer;text-decoration:underline">+ add a note for this retailer</a></div>`}
- <div class="scanbar"><b>${LG(20,'mark','inv')} SCAN</b><input id="scan" autocomplete="off" placeholder="Scan the article QR, then each colour QR…"><button data-act="camstart" class="camb">Scan with camera</button><div id="msg" class="${V.msg?V.msg.c:'muted'}">${V.msg?esc(V.msg.t):'Ready'}</div></div>
+ <div class="scanbar"><b>${LG(20,'mark','inv')} SCAN</b><input id="scan" autocomplete="off" placeholder="Scan the article QR – then pick colours…"><button data-act="camstart" class="camb">Scan with camera</button><div id="msg" class="${V.msg?V.msg.c:'muted'}">${V.msg?esc(V.msg.t):'Ready'}</div></div>
  ${V.sheet?'':'<p class="muted">Scan an article QR code to begin. Tap a booked colour below to edit its sets.</p>'}
  ${linesCard(w)}
  <div style="margin:10px 0"><button class="sm" data-act="advtoggle">${V.adv?'▾':'▸'} Exact pieces table (advanced)</button></div>
