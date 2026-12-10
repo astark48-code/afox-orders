@@ -13630,7 +13630,7 @@ function viewReview(){
  <table style="margin-bottom:8px"><tr><td><b>Party:</b> ${esc(p.name)}<br><b>Phone:</b> ${esc(showPhone(w.waNumber))}<br><b>City / State:</b> ${esc(p.city)}, ${esc(p.state)}<br><b>Address:</b> ${esc(p.address)}</td>
  <td><b>Order no:</b> ${esc(o.no)}${o.status==='confirmed'?' (revision R'+(o.rev+1)+')':''}<br><b>Date:</b> ${fmtDate(o.date)}<br><b>Dispatch date:</b> ${w.dispatch?fmtDate(w.dispatch):'—'}<br><b>Distributor:</b> ${esc(d.name)}</td></tr></table>
  ${(w.tags&&w.tags.length)||w.note?`<p style="margin:0 0 8px"><b>Note:</b> ${esc([...(w.tags||[]),w.note||''].filter(Boolean).join(' – '))}</p>`:''}${tableHTML(w.lines)}</div>
- <div class="row noprint" style="margin-top:12px"><button data-act="revprint">Print</button><button data-act="revpdf">Save as PDF</button><button class="g" data-act="waorder">Share on WhatsApp</button></div>
+ <div class="row noprint" style="margin-top:12px"><button data-act="revprint">Print</button><button data-act="revpdf">Save as PDF</button><button class="g" data-act="waret">WhatsApp retailer</button><button class="g" data-act="wadist">WhatsApp distributor</button></div>
  <div class="card noprint" style="margin-top:12px"><h3>Buyer's signature</h3><canvas id="sig"></canvas>
  <div class="row" style="margin-top:8px"><button data-act="sigclear">Clear</button><button class="g" data-act="sign">✔ Confirm &amp; sign order</button></div></div>`}
 function initSig(){
@@ -13903,6 +13903,7 @@ const LBL={s:{w:30,h:38,q:22,f1:6.5,f2:5,mc:16,n:'Small 30×38 mm'},m:{w:40,h:48
 V.pr={q:'',sel:new Set()};V.qr={sel:null,art:true,col:true,size:'m',mrp:true,copies:1,extra:[]};
 function qrSvg(t){const q=qrcode(0,'M');q.addData(String(t));q.make();return q.createSvgTag({cellSize:4,margin:8,scalable:true})}
 const qrOf=a=>a.barcode||a.code, qrOfC=(a,c)=>c.barcode||(a.code+'-'+c.code);
+const AFOX_COLOURS=[['WHT','White'],['CRM','Cream'],['BEG','Beige'],['KHK','Khaki'],['BRN','Brown'],['COF','Coffee'],['PST','Pista'],['CMT','Cement'],['LGY','Light Grey'],['DGY','Dark Grey'],['OLV','Olive'],['MOU','Mouse'],['NVY','Navy Blue'],['BLK','Black'],['WOD','Wood']];
 const stockNum=c=>c.stock!==''&&c.stock!=null&&!isNaN(+c.stock)?+c.stock:0;
 function qrItems(codes,o){
  const out=[];codes.forEach(c=>{const a=artOf(c);if(!a)return;
@@ -13942,7 +13943,7 @@ const pthumb=a=>a.photo?`<img class="pth" src="${a.photo}" data-act="pview" data
 function photoBox(){return V.pphoto?`<img src="${V.pphoto}" style="height:150px;display:block">`:'<div class="pth none" style="width:120px;height:150px">no photo</div>'}
 function prodForm(code){
  const a=code?artOf(code):{code:'',name:'',mrp:'',barcode:'',colours:[]};V.pe=code||'';V.pphoto=a.photo||'';
- const row=(c,ex)=>`<tr class="pc-row"><td><input class="pc-code" value="${esc(c.code)}" ${ex?'readonly':''} style="width:84px"></td><td><input class="pc-name" value="${esc(c.name)}"></td><td style="display:none"><input class="pc-stock" value="${esc(c.stock)}" inputmode="numeric" style="width:76px"></td><td><select class="pc-sample"><option ${c.sample!=='N'?'selected':''}>Y</option><option ${c.sample==='N'?'selected':''}>N</option></select></td><td><input class="pc-qr" value="${esc(c.barcode&&a.code&&c.barcode!==a.code+'-'+c.code?c.barcode:'')}" placeholder="auto" style="width:130px"></td><td><button class="sm d" data-act="prm">✕</button></td></tr>`;
+ const row=(c,ex)=>`<tr class="pc-row"><td><select class="pc-code" ${ex?'disabled':''} style="width:150px"><option value="" ${c.code?'':'selected'}>Choose colour…</option>${c.code&&!AFOX_COLOURS.some(x=>x[0]===c.code)?`<option value="${esc(c.code)}" selected>${esc(c.code)} (old code)</option>`:''}${AFOX_COLOURS.map(x=>`<option value="${x[0]}" ${x[0]===c.code?'selected':''}>${x[0]} – ${x[1]}</option>`).join('')}</select></td><td><input class="pc-name" value="${esc(c.name)}" ${AFOX_COLOURS.some(x=>x[0]===c.code)||!c.code?'readonly':''}></td><td style="display:none"><input class="pc-stock" value="${esc(c.stock)}" inputmode="numeric" style="width:76px"></td><td><select class="pc-sample"><option ${c.sample!=='N'?'selected':''}>Y</option><option ${c.sample==='N'?'selected':''}>N</option></select></td><td><input class="pc-qr" value="${esc(c.barcode&&a.code&&c.barcode!==a.code+'-'+c.code?c.barcode:'')}" placeholder="auto" style="width:130px"></td><td><button class="sm d" data-act="prm">✕</button></td></tr>`;
  V.prow=row;
  modal(`<h3>${code?'Edit product':'Add product'}</h3>
  <div class="row" style="align-items:flex-end;margin-bottom:14px"><div id="pp-prev">${photoBox()}</div>
@@ -13952,7 +13953,7 @@ function prodForm(code){
  <label style="flex:1;min-width:200px">Product name (optional)<input id="pp-name" value="${esc(a.name||'')}"></label><label>Article QR content<input id="pp-qr" value="${esc(a.barcode&&a.barcode!==a.code?a.barcode:'')}" placeholder="auto" style="width:150px"></label><label>Fabric per piece (m)<input id="pp-fab" value="${esc(a.fabricM||'')}" inputmode="decimal" style="width:100px"></label></div>
  <h3>Usual size pack <span class="muted">(optional — one tap applies it to every colour while booking)</span></h3>
  <div class="scroll"><table><thead><tr>${SIZES.map(z=>`<th class="n">${z}</th>`).join('')}</tr></thead><tbody><tr>${SIZES.map(z=>`<td><input class="q pk-q" data-s="${z}" value="${(a.pack&&a.pack.q&&a.pack.q[z])||''}" inputmode="numeric" style="width:38px;text-align:center"></td>`).join('')}</tr></tbody></table></div>
- <h3>Colours</h3><div class="row" style="margin-bottom:10px"><label style="flex:1">Quick add (code:name, comma separated)<input id="pp-quick" placeholder="BG:Beige, WD:Wood, MS:Mouse"></label><button data-act="pquick">Add</button></div>
+ <h3>Colours</h3><div class="row" style="margin-bottom:10px"><label style="flex:1">Add a colour<select id="pp-quick"><option value="">Choose colour…</option>${AFOX_COLOURS.map(x=>`<option value="${x[0]}">${x[0]} – ${x[1]}</option>`).join('')}</select></label><button data-act="pquick">Add</button></div>
  <div class="scroll"><table><thead><tr><th>Code</th><th>Colour name</th><th style="display:none">Stock</th><th>Sample</th><th>QR content</th><th></th></tr></thead><tbody id="pc-body">${a.colours.map(c=>row(c,true)).join('')}</tbody></table></div>
  <div class="row" style="margin-top:10px"><button class="sm" data-act="pcol">＋ Add colour</button></div>
  <p class="muted">QR codes are generated automatically — one for the article and one for each colour. Leave “QR content” on auto unless your stickers already carry other text.</p>
@@ -14052,7 +14053,7 @@ const ACT={
  repgo(a){const[x,y]=(a||'').split('|');V.rep.art=x||null;V.rep.col=y||null;render()},exportrep(){exportReport()},gosetup(){V.tab='setup';render()},doprint(){window.print()},
  pedit(c){prodForm(c)},psave(){saveProd()},prm(a,el){el.closest('tr').remove()},
  pcol(){$('#pc-body').insertAdjacentHTML('beforeend',V.prow({code:'',name:'',stock:'',sample:'Y',barcode:''},false))},
- pquick(){const v=$('#pp-quick').value;const have=new Set($$('#pc-body .pc-code').map(i=>i.value.trim().toLowerCase()));v.split(',').map(x=>x.trim()).filter(Boolean).forEach(x=>{const[c,n]=x.split(':');const code=c.trim();if(!code||have.has(code.toLowerCase()))return;have.add(code.toLowerCase());$('#pc-body').insertAdjacentHTML('beforeend',V.prow({code,name:(n||code).trim(),stock:'',sample:'Y',barcode:''},false))});$('#pp-quick').value=''},
+ pquick(){const el=$('#pp-quick'),code=el.value;if(!code)return toast('Choose a colour first');const have=new Set($$('#pc-body .pc-code').map(i=>i.value.trim().toLowerCase()));if(have.has(code.toLowerCase())){el.value='';return toast(code+' is already added')}const nm=(AFOX_COLOURS.find(x=>x[0]===code)||[0,code])[1];$('#pc-body').insertAdjacentHTML('beforeend',V.prow({code,name:nm,stock:'',sample:'Y',barcode:''},false));el.value=''},
  pdel(c){if(S.orders.some(o=>o.status!=='cancelled'&&o.lines.concat(o.work?o.work.lines:[]).some(l=>l.art===c)))return toast(c+' is used in orders – cannot delete');if(!confirm('Delete '+c+' and its QR codes?'))return;logA('delete product',c,'');S.articles=S.articles.filter(a=>a.code!==c);V.pr.sel.delete(c);if(V.qr.sel)V.qr.sel.delete(c);save();render()},
  pbulkqr(){V.qr.sel=new Set(V.pr.sel);V.tab='qr';closeModal();render()},pbulkall(){V.qr.sel=null;V.tab='qr';render()},pqr(c){V.qr.sel=new Set([c]);V.tab='qr';closeModal();render()},
  qrpdf(){const q=V.qr,items=qrItems(S.articles.filter(a=>q.sel.has(a.code)).map(a=>a.code),q).concat(q.extra.map(x=>({t:x.t,l1:x.c||x.t,l2:'Custom'})));dlQR(items,q.size)},
@@ -15122,6 +15123,27 @@ Object.assign(ACT,{homescan(){homeScan()},async revprint(){if(!linesPcs(ord().wo
  if(bad&&!b){b=document.createElement('div');b.id='dskwarn';b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#d9611a;color:#fff;padding:14px 16px;font:600 22px/1.3 system-ui,sans-serif;text-align:center';b.innerHTML='Page is zoomed out. In Chrome tap ⋮ and switch OFF “Desktop site”. <u id="dskx" style="margin-left:10px">OK</u>';document.body.appendChild(b);b.onclick=()=>b.remove()}
  else if(!bad&&b)b.remove()}catch(e){}}
  addEventListener('load',()=>setTimeout(chk,1200));addEventListener('resize',chk)})();
+
+/* colour dropdown: fill the name, block duplicates */
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.matches||!t.matches('select.pc-code'))return;const r=t.closest('.pc-row'),code=t.value,nm=r.querySelector('.pc-name');
+ if(code&&[...document.querySelectorAll('#pc-body .pc-code')].some(x=>x!==t&&x.value===code)){t.value='';nm.value='';toast(code+' is already added');return}
+ const c=AFOX_COLOURS.find(x=>x[0]===code);nm.value=c?c[1]:'';nm.readOnly=true});
+
+/* ---------- WhatsApp: separate retailer / distributor buttons ---------- */
+function waDistModal(){const o=ord();if(!o||!o.work)return;const w=o.work;if(!linesPcs(w.lines))return toast('Add some pieces first');const d=distOf(o);
+ if(ccPhone(d.phone).length<11)return modal(`<h3>Distributor number missing</h3><p>${esc(d.name)} has no WhatsApp number saved. Ask an admin to add it under Distributors → Edit, then try again.</p><div class="row"><button class="right" data-act="closemodal">Close</button></div>`,'480px');
+ modal(`<h3>Send order to distributor — ${esc(d.name)}</h3><p class="muted">${esc(showPhone(d.phone))} · order ${esc(o.no)} for ${esc(w.party.name||'this retailer')}, ${linesPcs(w.lines)} pcs.</p>
+ <div class="row" style="margin-top:12px"><button class="g" data-act="wadshare">Send PDF on WhatsApp</button><button data-act="wadchat">Open distributor’s chat</button><button class="right" data-act="closemodal">Close</button></div>
+ <p class="muted" style="font-size:12px">“Send PDF” opens the share sheet: choose WhatsApp, then the distributor. “Open chat” jumps to the distributor’s number with the message ready and downloads the PDF to attach.</p>`,'520px')}
+async function waDistSend(mode){const o=ord(),w=o.work,d=distOf(o),num=ccPhone(d.phone);if(num.length<11)return toast('Add the distributor’s number under Distributors');
+ const s={no:o.no,date:o.date,party:w.party,lines:w.lines.filter(l=>sumQ(l.q)>0),sig:null,signedAt:null,rev:o.rev||0,dispatch:w.dispatch||'',tags:w.tags||[],note:w.note||'',dist:d,exh:exhOf(o),draft:true};
+ const file=pdfFile(s),text='AFOX – order '+o.no+' from retailer '+w.party.name+(w.party.city?' ('+w.party.city+')':'')+', '+linesPcs(s.lines)+' pcs at '+s.exh.name+'. – AFOX / Trousers & Beyond';
+ try{await waTransport(file,text,num,o.no+'-draft-D',mode);logA('whatsapp to distributor',o.no,d.name);toast('Handed to WhatsApp');closeModal()}catch(e){if(!(e&&e.name==='AbortError'))toast('Could not send – try again')}save()}
+function waChoose(){const o=ord();if(!o||!o.work)return;if(!linesPcs(o.work.lines))return toast('Add some pieces first');const d=distOf(o);
+ modal(`<h3>Send this order on WhatsApp</h3><div class="row" style="flex-direction:column;align-items:stretch;gap:10px;margin-top:10px"><button class="g" data-act="waret">To the retailer — ${esc(o.work.party.name||'')}</button><button class="g" data-act="wadist">To the distributor — ${esc(d.name)}</button><button data-act="closemodal">Close</button></div>`,'460px')}
+Object.assign(ACT,{waorder(){waChoose()},waret(){waOrder()},wadist(){waDistModal()},wadshare(){waDistSend('share')},wadchat(){waDistSend('chat')}});
+
+if(typeof ICA!=='undefined'){ICA.waret='wa';ICA.wadist='wa';ICA.wadshare='wa'}
 
 (async()=>{
  try{S=await DB.get('state')}catch(e){}
