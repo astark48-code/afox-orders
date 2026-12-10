@@ -13717,10 +13717,10 @@ function waPrompt(id){
  <p>Order <b>${esc(o.no)}</b>${o.rev?' (revision R'+(o.rev+1)+')':''} · ${linesPcs(o.lines)} pcs · signed ${new Date(o.signedAt).toLocaleTimeString()}</p>
  <label>WhatsApp number (saved number – correct if needed)<input id="wa-num" value="${esc(showPhone(o.waNumber))}" inputmode="tel"></label>
  <p>Retailer: <span class="tag ${st[1]}">${st[0]}</span> ${o.wa.tries?'<span class="muted">· attempts: '+o.wa.tries+'</span>':''}</p>
- <div class="row"><button class="g" data-act="wasend" data-arg="${o.id}|c|share">Send PDF on WhatsApp</button><button data-act="wasend" data-arg="${o.id}|c|chat">Open retailer’s chat</button><button data-act="dlpdf" data-arg="${o.id}">Download PDF</button>
+ <div class="row"><button class="g" data-act="wasend" data-arg="${o.id}|c|share">Send PDF + message on WhatsApp</button><button data-act="wasend" data-arg="${o.id}|c|chat">Open chat (message only)</button><button data-act="dlpdf" data-arg="${o.id}">Download PDF</button>
  ${o.wa.status==='handed'?`<button data-act="wamark" data-arg="${o.id}">Mark as sent</button>`:''}<button class="right" data-act="closemodal">Close</button></div>
  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><p><b>Copy to distributor — ${esc(d.name)}</b> ${d.phone?'<span class="muted">'+esc(showPhone(d.phone))+'</span>':'<span class="tag warn">no number saved</span>'} · <span class="tag ${dst[1]}">${dst[0]}</span></p>
- <div class="row"><button class="g" data-act="wasend" data-arg="${o.id}|d|share" ${d.phone?'':'disabled'}>Send copy to distributor</button><button data-act="wasend" data-arg="${o.id}|d|chat" ${d.phone?'':'disabled'}>Open distributor’s chat</button></div>
+ <div class="row"><button class="g" data-act="wasend" data-arg="${o.id}|d|share" ${d.phone?'':'disabled'}>Send copy to distributor</button><button data-act="wasend" data-arg="${o.id}|d|chat" ${d.phone?'':'disabled'}>Open chat (message only)</button></div>
  <p class="muted" style="font-size:12px">“Send PDF” opens the phone’s share sheet: pick WhatsApp, then the contact. “Open chat” jumps straight to that number with the message ready and downloads the PDF to attach. The signed PDF stays under Orders; resending never creates another booking.</p>`,'640px')}
 async function waSend(arg,tg,md){
  const [id,t,m]=arg.includes('|')?arg.split('|'):[arg,tg||'c',md||'share'];
@@ -14252,12 +14252,12 @@ async function waTransport(file,text,num,idem,mode){
   const res=await fetch(S.settings.sendEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idempotencyKey:idem,to:num,text,filename:file.name,pdfBase64:b64})});
   if(!res.ok)throw new Error('HTTP '+res.status);return'sent'}
  if(mode!=='chat'&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return'handed'}
- dl(file,file.name);window.open(waLink(num,text),'_blank');return'handed'}
+ dl(file,file.name);window.open(waLink(num,text),'_blank');toast('Message opened. The PDF was saved to Downloads – drag it into the chat to attach it',7000);return'handed'}
 function waOrder(){const o=ord();if(!o||!o.work)return;const w=o.work;if(!linesPcs(w.lines))return toast('Add some pieces first');
  modal(`<h3>Send order to ${esc(w.party.name)} on WhatsApp</h3><p class="muted">Sends the order as it stands now, marked “not yet signed”. After the buyer signs, the signed form is offered for sending automatically.</p>
  <label>WhatsApp number (saved to the retailer if you correct it)<input id="wp-num" value="${esc(showPhone(w.waNumber))}" inputmode="tel"></label>
- <div class="row" style="margin-top:12px"><button class="g" data-act="wapreview" data-arg="share">Send PDF on WhatsApp</button><button data-act="wapreview" data-arg="chat">Open ${esc(w.party.name)}’s chat</button><button class="right" data-act="closemodal">Close</button></div>
- <p class="muted" style="font-size:12px">“Send PDF” opens your phone’s share sheet — choose WhatsApp, then the retailer. “Open chat” goes straight to this number with the message ready and downloads the PDF to attach.</p>`,'560px')}
+ <div class="row" style="margin-top:12px"><button class="g" data-act="wapreview" data-arg="share">Send PDF + message on WhatsApp</button><button data-act="wapreview" data-arg="chat">Open chat (message only)</button><button class="right" data-act="closemodal">Close</button></div>
+ <p class="muted" style="font-size:12px">“Send PDF + message” opens the share sheet — choose WhatsApp, then the contact; the PDF and message go together. “Open chat” only fills in the message (WhatsApp does not let a web page attach files), so the PDF must be attached by hand.</p>`,'560px')}
 async function waPreview(mode){const o=ord(),w=o.work,num=ccPhone($('#wp-num').value);if(num.length<11)return toast('Enter a valid WhatsApp number');
  if(num!==w.waNumber){w.waNumber=num;w.party.phone=num;const pp=S.parties.find(x=>x.id===w.party.id);if(pp)pp.phone=num}
  const s={no:o.no,date:o.date,party:w.party,lines:w.lines.filter(l=>sumQ(l.q)>0),sig:null,signedAt:null,rev:o.rev||0,dispatch:w.dispatch||'',tags:w.tags||[],note:w.note||'',dist:distOf(o),exh:exhOf(o),draft:true};
@@ -15169,7 +15169,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.matches||!t.ma
 function waDistModal(){const o=ord();if(!o||!o.work)return;const w=o.work;if(!linesPcs(w.lines))return toast('Add some pieces first');const d=distOf(o);
  if(ccPhone(d.phone).length<11)return modal(`<h3>Distributor number missing</h3><p>${esc(d.name)} has no WhatsApp number saved. Ask an admin to add it under Distributors → Edit, then try again.</p><div class="row"><button class="right" data-act="closemodal">Close</button></div>`,'480px');
  modal(`<h3>Send order to distributor — ${esc(d.name)}</h3><p class="muted">${esc(showPhone(d.phone))} · order ${esc(o.no)} for ${esc(w.party.name||'this retailer')}, ${linesPcs(w.lines)} pcs.</p>
- <div class="row" style="margin-top:12px"><button class="g" data-act="wadshare">Send PDF on WhatsApp</button><button data-act="wadchat">Open distributor’s chat</button><button class="right" data-act="closemodal">Close</button></div>
+ <div class="row" style="margin-top:12px"><button class="g" data-act="wadshare">Send PDF + message on WhatsApp</button><button data-act="wadchat">Open chat (message only)</button><button class="right" data-act="closemodal">Close</button></div>
  <p class="muted" style="font-size:12px">“Send PDF” opens the share sheet: choose WhatsApp, then the distributor. “Open chat” jumps to the distributor’s number with the message ready and downloads the PDF to attach.</p>`,'520px')}
 async function waDistSend(mode){const o=ord(),w=o.work,d=distOf(o),num=ccPhone(d.phone);if(num.length<11)return toast('Add the distributor’s number under Distributors');
  const s={no:o.no,date:o.date,party:w.party,lines:w.lines.filter(l=>sumQ(l.q)>0),sig:null,signedAt:null,rev:o.rev||0,dispatch:w.dispatch||'',tags:w.tags||[],note:w.note||'',dist:d,exh:exhOf(o),draft:true};
