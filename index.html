@@ -13413,10 +13413,10 @@ function defaults(){const P=[[28,34],[30,36],[32,38],[32,40],[40,46],[40,44]].ma
  return{v:1,settings:{distributors:[{id:'d1',name:'AFOX Direct',logo:''}],afoxLogo:'',cc:'91',deviceTag:'',sendEndpoint:''},exhibitions:[],presets:P,articles:[],parties:[],orders:[],counters:{},staff:[],audit:[],visitors:[],follow:{}}}
 function demo(){
  const mk=(code,mrp,cols)=>({code,name:'',mrp,barcode:code,colours:cols.map(([c,n])=>({code:c,name:n,barcode:code+'-'+c,stock:'',sample:'Y'}))});
- S.articles=[mk('AF-4416',1499,[['BG','Beige'],['WD','Wood'],['MS','Mouse'],['PS','Pista'],['NV','Navy']]),
-  mk('AF-4421',1599,[['BK','Black'],['GR','Grey'],['OL','Olive'],['KH','Khaki']]),
-  mk('AF-4435',1699,[['ST','Stone'],['BR','Brown'],['SK','Sky']]),
-  mk('AF-4450',1799,[['MR','Maroon'],['TL','Teal']])];
+ S.articles=[mk('AF-4416',1499,[['BEG','Beige'],['WOD','Wood'],['MOU','Mouse'],['PST','Pista'],['NVY','Navy Blue']]),
+  mk('AF-4421',1599,[['BLK','Black'],['LGY','Light Grey'],['OLV','Olive'],['KHK','Khaki']]),
+  mk('AF-4435',1699,[['CMT','Cement'],['BRN','Brown'],['CRM','Cream']]),
+  mk('AF-4450',1799,[['WHT','White'],['COF','Coffee']])];
  const P=[['Shree Ganesh Garments','9000000001','Ahmedabad','Gujarat','CG Road, Ahmedabad'],['Raj Fashion','9000000002','Surat','Gujarat','Ring Road, Surat'],
   ['Mehta Menswear','9000000003','Rajkot','Gujarat','Dhebar Road, Rajkot'],['Kapoor & Sons','9000000004','Jaipur','Rajasthan','MI Road, Jaipur'],
   ['Style Hub','9000000005','Pune','Maharashtra','FC Road, Pune'],['Bombay Trousers House','9000000006','Mumbai','Maharashtra','Dadar West, Mumbai'],
@@ -13445,9 +13445,9 @@ function resolve(code){
  let a=S.articles.find(x=>x.barcode.toLowerCase()===c||x.code.toLowerCase()===c);
  if(a)return{art:a};
  const cur=V.art&&artOf(V.art);
- if(cur){const k=cur.colours.find(x=>(x.barcode||'').toLowerCase()===c||x.code.toLowerCase()===c||x.name.toLowerCase()===c);if(k)return{art:cur,col:k}}
+ if(cur){const k=cur.colours.find(x=>(x.barcode||'').toLowerCase()===c||(x.alias||'').toLowerCase()===c||x.code.toLowerCase()===c||x.name.toLowerCase()===c);if(k)return{art:cur,col:k}}
  for(const x of S.articles)for(const k of x.colours){
-  if((k.barcode||'').toLowerCase()===c||[x.code+'-'+k.code,x.code+'/'+k.code,x.code+k.code].some(s=>s.toLowerCase()===c))return{art:x,col:k}}
+  if((k.barcode||'').toLowerCase()===c||(k.alias||'').toLowerCase()===c||[x.code+'-'+k.code,x.code+'/'+k.code,x.code+k.code].some(s=>s.toLowerCase()===c))return{art:x,col:k}}
  return null}
 function setMsg(c,t){V.msg={c,t};const m=$('#msg');if(m){m.className=c;m.textContent=t}const k=$('#camcap');if(k){k.className=c;k.textContent=t}}
 function handleScan(v){
@@ -14015,10 +14015,10 @@ function importParties(rows){let n=0;rows.forEach(r=>{const name=pick(r,['name',
   const p={name,phone,city:pick(r,['city']),state:pick(r,['state']),address:pick(r,['address','addr']),gst:String(pick(r,['gst','gstin','gstno','gstnumber'])||'').toUpperCase().replace(/\s+/g,'')};const dn=pick(r,['distributor','distributorname','dist']);if(dn){let d=S.settings.distributors.find(x=>x.name.toLowerCase()===String(dn).toLowerCase());if(!d){d={id:uid(),name:String(dn),logo:''};S.settings.distributors.push(d)}p.distId=d.id}const ex=S.parties.find(x=>x.name.toLowerCase()===name.toLowerCase()&&ccPhone(x.phone)===ccPhone(phone));if(ex)Object.assign(ex,p);else{S.parties.push({id:uid(),...p});n++}});save();toast(n+' new parties imported');render()}
 function importCatalog(rows){const m={};rows.forEach(r=>{const code=pick(r,['article','articleno','articlecode','articlenumber']);if(!code)return;
   const a=m[code]||(m[code]={code,name:'',mrp:0,barcode:'',colours:[]});a.name=a.name||pick(r,['productname','name','description']);a.barcode=a.barcode||pick(r,['articleqrcode','articleqr','qrcode','qr','articlebarcode','barcode']);a.mrp=+pick(r,['mrp','price'])||a.mrp;
-  const cc=pick(r,['colourcode','colorcode','colour','color']);if(cc)a.colours.push({code:cc,name:pick(r,['colourname','colorname'])||cc,barcode:pick(r,['swatchqrcode','swatchqr','colourqrcode','colourqr','colorqr','colorqrcode','swatchbarcode','colourbarcode','colorbarcode'])||code+'-'+cc,stock:pick(r,['stock']),sample:(pick(r,['sample'])||'Y').toUpperCase().startsWith('N')?'N':'Y'})});
+  let cc=pick(r,['colourcode','colorcode','colour','color']);if(cc){const u=String(cc).toUpperCase(),nmx=pick(r,['colourname','colorname']);cc=AFOX_COLOURS.some(x=>x[0]===u)?u:((AFOX_COLOURS.find(x=>x[1].toLowerCase()===String(nmx||cc).trim().toLowerCase())||[])[0]||cc);if(!AFOX_COLOURS.some(x=>x[0]===cc))(window.__badcol=window.__badcol||[]).push(cc)}if(cc)a.colours.push({code:cc,name:(AFOX_COLOURS.find(x=>x[0]===cc)||[0,pick(r,['colourname','colorname'])||cc])[1],barcode:pick(r,['swatchqrcode','swatchqr','colourqrcode','colourqr','colorqr','colorqrcode','swatchbarcode','colourbarcode','colorbarcode'])||code+'-'+cc,stock:pick(r,['stock']),sample:(pick(r,['sample'])||'Y').toUpperCase().startsWith('N')?'N':'Y'})});
  const arr=Object.values(m).map(a=>({...a,barcode:a.barcode||a.code}));if(!arr.length)return toast('No article rows found – check column names');
  let add=0,upd=0;arr.forEach(a=>{const e=artOf(a.code);if(!e){S.articles.push(a);add++}else{upd++;if(a.mrp)e.mrp=a.mrp;if(a.name)e.name=a.name;if(a.barcode!==a.code)e.barcode=a.barcode;a.colours.forEach(c=>{const x=e.colours.find(y=>y.code===c.code);if(x)Object.assign(x,c);else e.colours.push(c)})}});
- save();toast(add+' product(s) added, '+upd+' updated – QR codes generated');render()}
+ save();const bc=[...new Set(window.__badcol||[])];window.__badcol=[];toast(add+' product(s) added, '+upd+' updated – QR codes generated'+(bc.length?'. Not in the AFOX colour list: '+bc.join(', '):''),bc.length?9000:2500);render()}
 function sheetDownload(name,aoa){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'Sheet1');XLSX.writeFile(wb,name)}
 
 /* ================= events ================= */
@@ -14066,7 +14066,7 @@ const ACT={
  adddist(){const n=$('#di-name').value.trim();if(!n)return;S.settings.distributors.push({id:uid(),name:n,logo:''});save();render()},
  addpreset(){S.presets.push({id:uid(),name:'New',q:{}});save();render()},delpreset(id){S.presets=S.presets.filter(p=>p.id!==id);save();render()},
  tplparty(){sheetDownload('party_list_template.xlsx',[['Name','Phone','City','State','Address','GST','Distributor'],['Sample Garments','9876543210','Ahmedabad','Gujarat','CG Road','24ABCDE1234F1Z5','Sample Distributor']])},
- tplcat(){sheetDownload('catalog_template.xlsx',[['Article','Article QR Code','MRP','Colour Code','Colour Name','Swatch QR Code','Stock','Sample'],['AF-4416','AF-4416',1499,'BG','Beige','AF-4416-BG',100,'Y']])},
+ tplcat(){sheetDownload('catalog_template.xlsx',[['Article','Article QR Code','MRP','Colour Code','Colour Name','Swatch QR Code','Sample'],['AF-4416','AF-4416',1499,'BEG','Beige','AF-4416-BEG','Y']])},
  expcat(){const a=[['Article','Article QR Code','MRP','Colour Code','Colour Name','Swatch QR Code','Stock','Sample']];S.articles.forEach(x=>x.colours.forEach(c=>a.push([x.code,x.barcode,x.mrp,c.code,c.name,c.barcode,c.stock||'',c.sample||''])));sheetDownload('AFOX_catalog_'+today()+'.xlsx',a)},
  backup(){dl(new Blob([JSON.stringify(S)],{type:'application/json'}),'AFOX_backup_'+today()+'.json')}
 };
@@ -15144,6 +15144,17 @@ function waChoose(){const o=ord();if(!o||!o.work)return;if(!linesPcs(o.work.line
 Object.assign(ACT,{waorder(){waChoose()},waret(){waOrder()},wadist(){waDistModal()},wadshare(){waDistSend('share')},wadchat(){waDistSend('chat')}});
 
 if(typeof ICA!=='undefined'){ICA.waret='wa';ICA.wadist='wa';ICA.wadshare='wa'}
+
+/* one-time move of old 2-letter colour codes to the AFOX 3-letter codes (old printed QR still scans via alias) */
+(function(){const MAP={WH:'WHT',CR:'CRM',BG:'BEG',KH:'KHK',BR:'BRN',CF:'COF',PS:'PST',CM:'CMT',OL:'OLV',MS:'MOU',NV:'NVY',BK:'BLK',WD:'WOD'};
+ const std=n=>(AFOX_COLOURS.find(x=>x[1].toLowerCase()===String(n||'').trim().toLowerCase())||[])[0];
+ const _e=ensure;ensure=function(){_e();try{if(!S||!S.articles||S.colourV>=1)return;let n=0;
+  S.articles.forEach(a=>(a.colours||[]).forEach(c=>{if(AFOX_COLOURS.some(x=>x[0]===c.code))return;const nc=MAP[String(c.code).toUpperCase()]||std(c.name);if(!nc||a.colours.some(x=>x!==c&&x.code===nc))return;
+   const old=c.code,nm=(AFOX_COLOURS.find(x=>x[0]===nc))[1],oldBc=c.barcode;
+   if(!oldBc||oldBc===a.code+'-'+old){c.alias=a.code+'-'+old;c.barcode=a.code+'-'+nc}else c.alias=c.alias||a.code+'-'+old;
+   const fix=l=>{if(l&&l.art===a.code&&l.col===old){l.col=nc;l.colName=nm}};(S.orders||[]).forEach(o=>{(o.lines||[]).forEach(fix);if(o.work)(o.work.lines||[]).forEach(fix)});
+   c.code=nc;c.name=nm;n++}));
+  S.colourV=1;if(n){try{logA('colour codes','changed to AFOX 3-letter codes',n+' colours')}catch(e){}save()}}catch(e){}}})();
 
 (async()=>{
  try{S=await DB.get('state')}catch(e){}
