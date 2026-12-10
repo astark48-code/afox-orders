@@ -13929,17 +13929,19 @@ function qrItems(codes,o){
  const n=Math.max(1,Math.min(50,o.copies|0||1)),res=[];out.forEach(x=>{for(let i=0;i<n;i++)res.push(x)});return res}
 const lblHTML=x=>V.qr&&LBL[V.qr.size]&&LBL[V.qr.size].roll?rollHTML(x):`<div class="lbl ${x.a?'art':''}"><div class="qr">${qrSvg(x.t)}</div><b>${esc(x.l1)}</b><span>${esc(x.l2)}</span></div>`;
 const rollHTML=x=>`<div class="lbl roll"><div class="qr">${qrSvg(x.t)}</div><div class="rt"><i>AFOX</i>${x.ac?`<b>${esc(x.ac)}</b>${x.cn?`<em>${esc(x.cn)}</em><u>${esc(x.cc)}</u>`:'<em>Article</em>'}${x.mrp?`<span>MRP ${esc(x.mrp)}</span>`:''}`:`<b>${esc(x.l1)}</b><span>${esc(x.l2)}</span>`}</div></div>`;
-function qrRollPDF(items){const doc=new window.jspdf.jsPDF({unit:'mm',format:[80,40],orientation:'landscape'});
- items.forEach((it,i)=>{if(i)doc.addPage([80,40],'landscape');
+function qrRollPDF(items,rot){const doc=new window.jspdf.jsPDF({unit:'mm',format:rot?[40,80]:[80,40],orientation:rot?'portrait':'landscape'});
+ const rc=(x,y,w,h)=>rot?doc.rect(40-(y+h),x,h,w,'F'):doc.rect(x,y,w,h,'F');
+ const tx=(t,x,y)=>rot?doc.text(t,40-y,x,{angle:-90}):doc.text(t,x,y);
+ items.forEach((it,i)=>{if(i)rot?doc.addPage([40,80],'portrait'):doc.addPage([80,40],'landscape');
   const q=qrcode(0,'M');q.addData(String(it.t));q.make();const n=q.getModuleCount(),qs=31,cell=qs/n,qx=3,qy=(40-qs)/2;
-  doc.setFillColor(0,0,0);for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))doc.rect(qx+c*cell,qy+r*cell,cell+.015,cell+.015,'F');
+  doc.setFillColor(0,0,0);for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))rc(qx+c*cell,qy+r*cell,cell+.015,cell+.015);
   const x=38,W=40;doc.setTextColor(0);
-  doc.setFont('helvetica','bold').setFontSize(7).setTextColor(110).text('AFOX',x,6.5);
-  if(it.ac){doc.setFont('helvetica','bold').setFontSize(it.ac.length>9?15:18).setTextColor(0).text(it.ac,x,15);
-   if(it.cn){doc.setFontSize(it.cn.length>12?10:12).text(doc.splitTextToSize(it.cn,W)[0],x,22.5);doc.setFont('helvetica','normal').setFontSize(10).setTextColor(70).text(it.cc,x,28.5)}
-   else{doc.setFont('helvetica','normal').setFontSize(10).setTextColor(70).text('Article',x,22.5)}
-   if(it.mrp)doc.setFont('helvetica','bold').setFontSize(12).setTextColor(0).text('MRP '+it.mrp,x,36)}
-  else{doc.setFont('helvetica','bold').setFontSize(12).setTextColor(0).text(doc.splitTextToSize(String(it.l1),W).slice(0,2),x,16);doc.setFont('helvetica','normal').setFontSize(9).setTextColor(70).text(String(it.l2),x,30)}});
+  doc.setFont('helvetica','bold').setFontSize(7).setTextColor(110);tx('AFOX',x,6.5);
+  if(it.ac){doc.setFont('helvetica','bold').setFontSize(it.ac.length>9?15:18).setTextColor(0);tx(it.ac,x,15);
+   if(it.cn){doc.setFontSize(it.cn.length>12?10:12);tx(doc.splitTextToSize(it.cn,W)[0],x,22.5);doc.setFont('helvetica','normal').setFontSize(10).setTextColor(70);tx(it.cc,x,28.5)}
+   else{doc.setFont('helvetica','normal').setFontSize(10).setTextColor(70);tx('Article',x,22.5)}
+   if(it.mrp){doc.setFont('helvetica','bold').setFontSize(12).setTextColor(0);tx('MRP '+it.mrp,x,36)}}
+  else{doc.setFont('helvetica','bold').setFontSize(12).setTextColor(0);tx(doc.splitTextToSize(String(it.l1),W)[0],x,16);doc.setFont('helvetica','normal').setFontSize(9).setTextColor(70);tx(String(it.l2),x,30)}});
  doc.setTextColor(0);return{doc}}
 const tsAscii=t=>String(t==null?'':t).replace(/[^\x20-\x7e]/g,' ').replace(/"/g,"'").trim();
 function qrTSPL(items){const L=[];items.forEach(it=>{const q=tsAscii(it.t);
@@ -14024,7 +14026,7 @@ function viewQR(){
  const items=qrItems(codes,q).concat(q.extra.map(x=>({t:x.t,l1:x.c||x.t,l2:'Custom'})));
  const cols=Math.max(1,Math.floor((210-20+2)/(d.w+2))),rows=Math.max(1,Math.floor((297-20+2)/(d.h+2))),pages=Math.ceil(items.length/(cols*rows));
  const chk=(id,l,v)=>`<label style="flex-direction:row;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)"><input type="checkbox" id="${id}" ${v?'checked':''}> ${l}</label>`;
- return testCard()+pagehead('Generator','QR codes',`<button class="p" data-act="qrpdf" ${items.length?'':'disabled'}>⬇ Download PDF</button>${d.roll?`<button data-act="qrbt" ${items.length?'':'disabled'}>⬇ BarTender data (Excel)</button><button data-act="qrtsc" ${items.length?'':'disabled'}>⬇ TSC printer file</button>`:`<button data-act="doprint" ${items.length?'':'disabled'}>Print</button>`}`)+
+ return testCard()+pagehead('Generator','QR codes',`<button class="p" data-act="qrpdf" ${items.length?'':'disabled'}>⬇ Download PDF</button>${d.roll?`<button data-act="qrpdfrot" ${items.length?'':'disabled'}>⬇ PDF rotated (if it prints sideways)</button><button data-act="qrbt" ${items.length?'':'disabled'}>⬇ BarTender data (Excel)</button><button data-act="qrtsc" ${items.length?'':'disabled'}>⬇ TSC printer file</button>`:`<button data-act="doprint" ${items.length?'':'disabled'}>Print</button>`}`)+
  `<div class="qrlay"><div class="qrctl noprint"><div class="card"><h3>Include</h3>${chk('qo-art','Article QR codes (trouser tag)',q.art)}${chk('qo-mrp','Show MRP on label',q.mrp)}
   <div class="row" style="margin-top:14px"><label>Label size<select id="qo-size">${Object.entries(LBL).map(([k,v])=>`<option value="${k}" ${k===q.size?'selected':''}>${v.n}</option>`).join('')}</select></label><label style="display:none">Copies each<input id="qo-copies" type="number" min="1" max="50" value="${q.copies}" style="width:80px"></label></div></div>
   <div class="card"><h3>Products <span class="muted">${codes.length}/${S.articles.length}</span></h3><div class="row" style="margin-bottom:8px"><button class="sm" data-act="qrall">Select all</button><button class="sm" data-act="qrnone">None</button></div>
@@ -14095,6 +14097,7 @@ const ACT={
  pquick(){const el=$('#pp-quick'),code=el.value;if(!code)return toast('Choose a colour first');const have=new Set($$('#pc-body .pc-code').map(i=>i.value.trim().toLowerCase()));if(have.has(code.toLowerCase())){el.value='';return toast(code+' is already added')}const nm=(AFOX_COLOURS.find(x=>x[0]===code)||[0,code])[1];$('#pc-body').insertAdjacentHTML('beforeend',V.prow({code,name:nm,stock:'',sample:'Y',barcode:''},false));el.value=''},
  pdel(c){if(S.orders.some(o=>o.status!=='cancelled'&&o.lines.concat(o.work?o.work.lines:[]).some(l=>l.art===c)))return toast(c+' is used in orders – cannot delete');if(!confirm('Delete '+c+' and its QR codes?'))return;logA('delete product',c,'');S.articles=S.articles.filter(a=>a.code!==c);V.pr.sel.delete(c);if(V.qr.sel)V.qr.sel.delete(c);save();render()},
  pbulkqr(){V.qr.sel=new Set(V.pr.sel);V.tab='qr';closeModal();render()},pbulkall(){V.qr.sel=null;V.tab='qr';render()},pqr(c){V.qr.sel=new Set([c]);V.tab='qr';closeModal();render()},
+ qrpdfrot(){const q=V.qr,items=qrItems(S.articles.filter(a=>q.sel.has(a.code)).map(a=>a.code),q).concat(q.extra.map(x=>({t:x.t,l1:x.c||x.t,l2:'Custom'})));if(!items.length)return toast('Tick at least one product');dl(qrRollPDF(items,true).doc.output('blob'),'AFOX_QR_labels_40x80_rotated_'+today()+'.pdf');toast(items.length+' rotated labels downloaded')},
  qrbt(){const q=V.qr,items=qrItems(S.articles.filter(a=>q.sel.has(a.code)).map(a=>a.code),q).concat(q.extra.map(x=>({t:x.t,l1:x.c||x.t,l2:'Custom'})));if(!items.length)return toast('Tick at least one product');
   sheetDownload('AFOX_BarTender_labels_'+today()+'.xlsx',[['QR','Article','Name','MRP','Brand','Copies'],...items.map(it=>{const a=it.ac?artOf(it.ac):null;return[it.t,it.ac||it.l1||it.t,(a&&a.name)||'',it.mrp||'','AFOX',1]})]);toast(items.length+' labels – BarTender data downloaded')},
  qrtsc(){const q=V.qr,items=qrItems(S.articles.filter(a=>q.sel.has(a.code)).map(a=>a.code),q).concat(q.extra.map(x=>({t:x.t,l1:x.c||x.t,l2:'Custom'})));dlTSC(items)},
