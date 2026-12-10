@@ -564,6 +564,10 @@ html[data-theme=dark] .bk{background:var(--acc);color:#141a22;border-radius:10px
 .lbl.roll .rt b{font-size:6mm;line-height:1.1}.lbl.roll .rt em{font:700 4.2mm/1.1 system-ui,sans-serif}
 .lbl.roll .rt u{text-decoration:none;font:400 3.5mm/1.1 system-ui,sans-serif;color:#444}
 .lbl.roll .rt span{font:700 4.2mm/1.1 system-ui,sans-serif;color:#000;letter-spacing:0;text-transform:none;margin-top:1.5mm}
+
+/* v0.17.20: active top-nav pill – no dark crescent under it, compact height, even gap */
+html header#top button.on{border-color:transparent!important;border-bottom-color:transparent!important;border-top-color:transparent!important;min-height:44px;padding-top:6px;padding-bottom:6px}
+@media(min-width:1101px){html header#top nav button{min-height:44px;padding-top:6px;padding-bottom:6px;gap:10px}}
 </style>
 </head>
 <body>
