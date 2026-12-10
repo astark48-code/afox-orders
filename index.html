@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1">
 <title>AFOX Exhibition Orders</title>
 <link rel="icon" id="fav" href="data:,">
 <link rel="manifest" href="manifest.webmanifest">
@@ -15115,6 +15115,13 @@ Object.assign(ACT,{homescan(){homeScan()},async revprint(){if(!linesPcs(ord().wo
 
 /* purge nameless/id-less distributors (junk from tests/old builds); never touch ones with orders */
 (function(){const _e=ensure;ensure=function(){_e();try{const D=S&&S.settings&&S.settings.distributors;if(D&&D.length>1){const keep=D.filter(d=>d&&d.id&&String(d.name||'').trim()||(S.orders||[]).some(o=>o.distId===(d&&d.id)));if(keep.length&&keep.length!==D.length)S.settings.distributors=keep}}catch(e){}}})();
+
+/* phone stuck in 'Desktop site' / zoomed-out mode: page is laid out far wider than the screen */
+(function(){function chk(){try{let b=document.getElementById('dskwarn');const sw=Math.min(screen.width,screen.height),touch=matchMedia('(pointer:coarse)').matches;
+ const bad=touch&&sw<=700&&window.innerWidth>sw*1.35;
+ if(bad&&!b){b=document.createElement('div');b.id='dskwarn';b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#d9611a;color:#fff;padding:14px 16px;font:600 22px/1.3 system-ui,sans-serif;text-align:center';b.innerHTML='Page is zoomed out. In Chrome tap ⋮ and switch OFF “Desktop site”. <u id="dskx" style="margin-left:10px">OK</u>';document.body.appendChild(b);b.onclick=()=>b.remove()}
+ else if(!bad&&b)b.remove()}catch(e){}}
+ addEventListener('load',()=>setTimeout(chk,1200));addEventListener('resize',chk)})();
 
 (async()=>{
  try{S=await DB.get('state')}catch(e){}
