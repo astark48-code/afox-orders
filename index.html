@@ -13630,15 +13630,16 @@ function scaleQ(q,f){const r={};for(const s in q){const v=q[s]*f;if(v>0)r[s]=Mat
 function removeLine(k){const o=ord(),i=o.work.lines.findIndex(l=>key(l)===k);if(i<0)return;V.undo={line:o.work.lines[i],idx:i};o.work.lines.splice(i,1);V.sel.delete(k);save();render()}
 
 /* ================= review, sign, finalize ================= */
+const mrpOn=()=>{try{return localStorage.getItem('afox_mrp')!=='0'}catch(e){return true}};
 function tableHTML(lines){
- const gs=groups(lines);let tot=0;const gt={};
+ const mo=mrpOn(),gs=groups(lines);let tot=0;const gt={};
  const rows=gs.map(g=>{let sub=0;const sz={};
   const body=g.lines.map((l,i)=>{const n=sumQ(l.q);sub+=n;SIZES.forEach(s=>sz[s]=(sz[s]||0)+(+l.q[s]||0));
-   return`<tr>${i===0?`<td rowspan="${g.lines.length+1}"><b>${esc(g.art)}</b></td>`:''}<td>${esc(l.colName)} <small>${esc(l.col)}</small></td><td class="n">${l.mrp}</td>${SIZES.map(s=>`<td class="n">${l.q[s]||''}</td>`).join('')}<td class="n"><b>${n}</b></td></tr>`}).join('');
+   return`<tr>${i===0?`<td rowspan="${g.lines.length+1}"><b>${esc(g.art)}</b></td>`:''}<td>${esc(l.colName)} <small>${esc(l.col)}</small></td>${mo?`<td class="n">${l.mrp}</td>`:''}${SIZES.map(s=>`<td class="n">${l.q[s]||''}</td>`).join('')}<td class="n"><b>${n}</b></td></tr>`}).join('');
   tot+=sub;SIZES.forEach(s=>gt[s]=(gt[s]||0)+(sz[s]||0));
-  return body+`<tr style="background:#e9e7e1"><td colspan="2"><b>${esc(g.art)} total</b></td>${SIZES.map(s=>`<td class="n">${sz[s]||''}</td>`).join('')}<td class="n"><b>${sub}</b></td></tr>`}).join('');
- return`<div class="scroll"><table><thead><tr><th>Article</th><th>Colour</th><th>MRP</th>${SIZES.map(s=>`<th>${s}</th>`).join('')}<th>Total</th></tr></thead><tbody>${rows}
- <tr style="background:#111;color:#fff"><td colspan="3"><b>ORDER TOTAL</b></td>${SIZES.map(s=>`<td class="n">${gt[s]||''}</td>`).join('')}<td class="n"><b>${tot}</b></td></tr></tbody></table></div>`}
+  return body+`<tr style="background:#e9e7e1"><td colspan="${mo?2:1}"><b>${esc(g.art)} total</b></td>${SIZES.map(s=>`<td class="n">${sz[s]||''}</td>`).join('')}<td class="n"><b>${sub}</b></td></tr>`}).join('');
+ return`<div class="scroll"><table><thead><tr><th>Article</th><th>Colour</th>${mo?'<th>MRP</th>':''}${SIZES.map(s=>`<th>${s}</th>`).join('')}<th>Total</th></tr></thead><tbody>${rows}
+ <tr style="background:#111;color:#fff"><td colspan="${mo?3:2}"><b>ORDER TOTAL</b></td>${SIZES.map(s=>`<td class="n">${gt[s]||''}</td>`).join('')}<td class="n"><b>${tot}</b></td></tr></tbody></table></div>`}
 function viewReview(){
  const o=ord(),w=o.work,p=w.party,d=distOf(o),ex=exhOf(o);
  const logo=(src,txt)=>src?`<img src="${src}">`:esc(txt);
@@ -13647,7 +13648,7 @@ function viewReview(){
  <table style="margin-bottom:8px"><tr><td><b>Party:</b> ${esc(p.name)}<br><b>Phone:</b> ${esc(showPhone(w.waNumber))}<br><b>City / State:</b> ${esc(p.city)}, ${esc(p.state)}<br><b>Address:</b> ${esc(p.address)}</td>
  <td><b>Order no:</b> ${esc(o.no)}${o.status==='confirmed'?' (revision R'+(o.rev+1)+')':''}<br><b>Date:</b> ${fmtDate(o.date)}<br><b>Dispatch date:</b> ${w.dispatch?fmtDate(w.dispatch):'—'}<br><b>Distributor:</b> ${esc(d.name)}</td></tr></table>
  ${(w.tags&&w.tags.length)||w.note?`<p style="margin:0 0 8px"><b>Note:</b> ${esc([...(w.tags||[]),w.note||''].filter(Boolean).join(' – '))}</p>`:''}${tableHTML(w.lines)}</div>
- <div class="row noprint" style="margin-top:12px"><button data-act="revprint">Print</button><button data-act="revpdf">Save as PDF</button><button class="g" data-act="waret">WhatsApp retailer</button><button class="g" data-act="wadist">WhatsApp distributor</button></div>
+ <div class="row noprint" style="margin-top:12px"><button data-act="mrptog">${mrpOn()?'☑ MRP on form':'☐ MRP on form'}</button><button data-act="revprint">Print</button><button data-act="revpdf">Save as PDF</button><button class="g" data-act="waret">WhatsApp retailer</button><button class="g" data-act="wadist">WhatsApp distributor</button></div>
  <div class="card noprint" style="margin-top:12px"><h3>Buyer's signature</h3><canvas id="sig"></canvas>
  <div class="row" style="margin-top:8px"><button data-act="sigclear">Clear</button><button class="g" data-act="sign">✔ Confirm &amp; sign order</button></div></div>`}
 function initSig(){
@@ -13671,7 +13672,7 @@ function finalize(){
 function snapOf(o){return{no:o.no,date:o.date,party:o.party,lines:o.lines,sig:o.sig,signedAt:o.signedAt,rev:o.rev,dispatch:o.dispatch||'',tags:o.tags||[],note:o.note||'',dist:distOf(o),exh:o.exhSnap||exhOf(o)}}
 function buildPDF(s){
  const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
- const M=10,cw=[26,38,16,...SIZES.map(()=>14),20],tw=cw.reduce((a,b)=>a+b,0),rh=6.2,PH=210;
+ const mo=mrpOn(),M=10,cw=[26,mo?38:54,mo?16:0,...SIZES.map(()=>14),20],tw=cw.reduce((a,b)=>a+b,0),rh=6.2,PH=210;
  const img=(src,x,y,w,h)=>{try{doc.addImage(src,src.indexOf('image/png')>0?'PNG':'JPEG',x,y,w,h)}catch(e){}};
  const head=first=>{
   if(!first){doc.setFont('helvetica','bold').setFontSize(9).text(s.no+'  ·  '+s.party.name+'  (continued)',M,M+3);return M+7}
@@ -13679,14 +13680,19 @@ function buildPDF(s){
   doc.setFont('helvetica','bold').setFontSize(13).text(s.draft?'ORDER SUMMARY':'EXHIBITION ORDER FORM',148.5,M+6,{align:'center'});
   doc.setFont('helvetica','normal').setFontSize(8).text(s.exh.name+' · '+s.exh.city+(s.exh.venue?' · '+s.exh.venue:''),148.5,M+11,{align:'center'});
   if(s.dist.logo)img(s.dist.logo,297-M-32,M,32,14);else doc.setFont('helvetica','bold').setFontSize(11).text(s.dist.name,297-M,M+8,{align:'right'});
-  const y=M+19;doc.setDrawColor(120).rect(M,y,tw,19);doc.line(M+tw/2,y,M+tw/2,y+19);
+  const y=M+19;doc.setFont('helvetica','normal').setFontSize(9);
+  const adr=String(s.party.address||'').replace(/\s+/g,' ').trim(),AX=M+17,aw=tw/2-AX+M-3;
+  const al=adr?doc.splitTextToSize(adr,aw).slice(0,5):[''],bh=Math.max(19,19.5+4.3*al.length);
+  doc.setDrawColor(120).rect(M,y,tw,bh);doc.line(M+tw/2,y,M+tw/2,y+bh);
   doc.setFont('helvetica','bold').setFontSize(9).text('Party: ',M+2,y+5);doc.text('Order no: ',M+tw/2+2,y+5);
   doc.setFont('helvetica','normal');doc.text(s.party.name,M+14,y+5);doc.text('Phone: '+showPhone(s.party.phone||''),M+2,y+10);doc.text('City/State: '+s.party.city+', '+s.party.state,M+2,y+14.5);
-  doc.text(String(s.party.address||'').slice(0,52),M+2,y+18);if(s.party.gst)doc.text('GSTIN: '+s.party.gst,M+tw/2+2,y+18);
+  doc.setFont('helvetica','bold').text('Address:',M+2,y+19.2);doc.setFont('helvetica','normal');al.forEach((ln,i)=>doc.text(ln,AX,y+19.2+4.3*i));
+  if(s.party.gst)doc.text('GSTIN: '+s.party.gst,M+tw/2+2,y+19.2);
   doc.text(s.no+(s.rev?'  (Revision R'+(s.rev+1)+')':''),M+tw/2+20,y+5);doc.text('Date: '+fmtDate(s.date),M+tw/2+2,y+10);if(s.dispatch){doc.setFont('helvetica','bold').text('Dispatch date: '+fmtDate(s.dispatch),M+tw/2+50,y+10);doc.setFont('helvetica','normal')}doc.text('Distributor: '+s.dist.name,M+tw/2+2,y+14.5);
-  const nt=[(s.tags||[]).join(', '),s.note||''].filter(Boolean).join(' – ');if(nt){doc.setFont('helvetica','bold').text('Note: '+nt.slice(0,105),M+2,y+22.5);doc.setFont('helvetica','normal')}
-  return y+(nt?26:22)};
- const cell=(i,x,y,t,o={})=>{const w=cw[i];if(o.fill){doc.setFillColor(...o.fill);doc.rect(x,y,w,rh,'FD')}else doc.rect(x,y,w,rh);
+  const nt=[(s.tags||[]).join(', '),s.note||''].filter(Boolean).join(' – ');let ny=y+bh;
+  if(nt){doc.setFont('helvetica','bold');const nl=doc.splitTextToSize('Note: '+nt,tw-4).slice(0,3);nl.forEach((ln,i)=>doc.text(ln,M+2,ny+4+4.2*i));ny+=4+4.2*nl.length;doc.setFont('helvetica','normal')}
+  return ny+3.5};
+ const cell=(i,x,y,t,o={})=>{const w=cw[i];if(!w)return;if(o.fill){doc.setFillColor(...o.fill);doc.rect(x,y,w,rh,'FD')}else doc.rect(x,y,w,rh);
   doc.setFont('helvetica',o.b?'bold':'normal').setFontSize(o.fs||8);if(o.col)doc.setTextColor(...o.col);
   if(t!==''&&t!=null)doc.text(String(t),o.l?x+1.5:x+w/2,y+4.3,{align:o.l?'left':'center'});doc.setTextColor(0)};
  const thead=y=>{let x=M;['Article No','Colour','MRP',...SIZES,'Total'].forEach((t,i)=>{cell(i,x,y,t,{b:1,fill:[226,225,220]});x+=cw[i]});return y+rh};
@@ -13721,7 +13727,7 @@ function waPrompt(id){
  <p>Order <b>${esc(o.no)}</b>${o.rev?' (revision R'+(o.rev+1)+')':''} · ${linesPcs(o.lines)} pcs · signed ${new Date(o.signedAt).toLocaleTimeString()}</p>
  <label>WhatsApp number (saved number – correct if needed)<input id="wa-num" value="${esc(showPhone(o.waNumber))}" inputmode="tel"></label>
  <p>Retailer: <span class="tag ${st[1]}">${st[0]}</span> ${o.wa.tries?'<span class="muted">· attempts: '+o.wa.tries+'</span>':''}</p>
- <div class="row"><button class="g" data-act="wasend" data-arg="${o.id}|c|share">Send PDF + message on WhatsApp</button><button data-act="wasend" data-arg="${o.id}|c|chat">Open chat (message only)</button><button data-act="dlpdf" data-arg="${o.id}">Download PDF</button>
+ <div class="row"><button class="g" data-act="wasend" data-arg="${o.id}|c|share">Send PDF + message (pick contact)</button><button data-act="wasend" data-arg="${o.id}|c|chat">Open chat (message only)</button><button data-act="dlpdf" data-arg="${o.id}">Download PDF</button>
  ${o.wa.status==='handed'?`<button data-act="wamark" data-arg="${o.id}">Mark as sent</button>`:''}<button class="right" data-act="closemodal">Close</button></div>
  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><p><b>Copy to distributor — ${esc(d.name)}</b> ${d.phone?'<span class="muted">'+esc(showPhone(d.phone))+'</span>':'<span class="tag warn">no number saved</span>'} · <span class="tag ${dst[1]}">${dst[0]}</span></p>
  <div class="row"><button class="g" data-act="wasend" data-arg="${o.id}|d|share" ${d.phone?'':'disabled'}>Send copy to distributor</button><button data-act="wasend" data-arg="${o.id}|d|chat" ${d.phone?'':'disabled'}>Open chat (message only)</button></div>
@@ -13984,7 +13990,7 @@ const pthumb=a=>a.photo?`<img class="pth" src="${a.photo}" data-act="pview" data
 function photoBox(){return V.pphoto?`<img src="${V.pphoto}" style="height:150px;display:block">`:'<div class="pth none" style="width:120px;height:150px">no photo</div>'}
 function prodForm(code){
  const a=code?artOf(code):{code:'',name:'',mrp:'',barcode:'',colours:[]};V.pe=code||'';V.pphoto=a.photo||'';
- const row=(c,ex)=>`<tr class="pc-row"><td><select class="pc-code" ${ex?'disabled':''} style="width:150px"><option value="" ${c.code?'':'selected'}>Choose colour…</option>${c.code&&!AFOX_COLOURS.some(x=>x[0]===c.code)?`<option value="${esc(c.code)}" selected>${esc(c.code)} (old code)</option>`:''}${AFOX_COLOURS.map(x=>`<option value="${x[0]}" ${x[0]===c.code?'selected':''}>${x[0]} – ${x[1]}</option>`).join('')}</select></td><td><input class="pc-name" value="${esc(c.name)}" ${AFOX_COLOURS.some(x=>x[0]===c.code)||!c.code?'readonly':''}></td><td style="display:none"><input class="pc-stock" value="${esc(c.stock)}" inputmode="numeric" style="width:76px"></td><td><select class="pc-sample"><option ${c.sample!=='N'?'selected':''}>Y</option><option ${c.sample==='N'?'selected':''}>N</option></select></td><td style="display:none"><input class="pc-qr" value="${esc(c.barcode&&a.code&&c.barcode!==a.code+'-'+c.code?c.barcode:'')}" placeholder="auto" style="width:130px"></td><td><button class="sm d" data-act="prm">✕</button></td></tr>`;
+ const row=(c,ex)=>`<tr class="pc-row"><td><select class="pc-code" ${ex?'disabled':''} style="width:150px"><option value="" ${c.code?'':'selected'}>Choose colour…</option>${c.code&&!AFOX_COLOURS.some(x=>x[0]===c.code)?`<option value="${esc(c.code)}" selected>${esc(c.code)} (not in AFOX list)</option>`:''}${AFOX_COLOURS.map(x=>`<option value="${x[0]}" ${x[0]===c.code?'selected':''}>${x[0]} – ${x[1]}</option>`).join('')}</select></td><td><input class="pc-name" value="${esc(c.name)}" ${AFOX_COLOURS.some(x=>x[0]===c.code)||!c.code?'readonly':''}></td><td style="display:none"><input class="pc-stock" value="${esc(c.stock)}" inputmode="numeric" style="width:76px"></td><td><select class="pc-sample"><option ${c.sample!=='N'?'selected':''}>Y</option><option ${c.sample==='N'?'selected':''}>N</option></select></td><td style="display:none"><input class="pc-qr" value="${esc(c.barcode&&a.code&&c.barcode!==a.code+'-'+c.code?c.barcode:'')}" placeholder="auto" style="width:130px"></td><td><button class="sm d" data-act="prm">✕</button></td></tr>`;
  V.prow=row;
  modal(`<h3>${code?'Edit product':'Add product'}</h3>
  <div class="row" style="align-items:flex-end;margin-bottom:14px"><div id="pp-prev">${photoBox()}</div>
@@ -14056,7 +14062,7 @@ function importParties(rows){let n=0;rows.forEach(r=>{const name=pick(r,['name',
   const p={name,phone,city:pick(r,['city']),state:pick(r,['state']),address:pick(r,['address','addr']),gst:String(pick(r,['gst','gstin','gstno','gstnumber'])||'').toUpperCase().replace(/\s+/g,'')};const dn=pick(r,['distributor','distributorname','dist']);if(dn){let d=S.settings.distributors.find(x=>x.name.toLowerCase()===String(dn).toLowerCase());if(!d){d={id:uid(),name:String(dn),logo:''};S.settings.distributors.push(d)}p.distId=d.id}const ex=S.parties.find(x=>x.name.toLowerCase()===name.toLowerCase()&&ccPhone(x.phone)===ccPhone(phone));if(ex)Object.assign(ex,p);else{S.parties.push({id:uid(),...p});n++}});save();toast(n+' new parties imported');render()}
 function importCatalog(rows){const m={};rows.forEach(r=>{const code=pick(r,['article','articleno','articlecode','articlenumber']);if(!code)return;
   const a=m[code]||(m[code]={code,name:'',mrp:0,barcode:'',colours:[]});a.name=a.name||pick(r,['productname','name','description']);a.barcode=a.barcode||pick(r,['articleqrcode','articleqr','qrcode','qr','articlebarcode','barcode']);a.mrp=+pick(r,['mrp','price'])||a.mrp;
-  let cc=pick(r,['colourcode','colorcode','colour','color']);if(cc){const u=String(cc).toUpperCase(),nmx=pick(r,['colourname','colorname']);cc=AFOX_COLOURS.some(x=>x[0]===u)?u:((AFOX_COLOURS.find(x=>x[1].toLowerCase()===String(nmx||cc).trim().toLowerCase())||[])[0]||cc);if(!AFOX_COLOURS.some(x=>x[0]===cc))(window.__badcol=window.__badcol||[]).push(cc)}if(cc)a.colours.push({code:cc,name:(AFOX_COLOURS.find(x=>x[0]===cc)||[0,pick(r,['colourname','colorname'])||cc])[1],barcode:pick(r,['swatchqrcode','swatchqr','colourqrcode','colourqr','colorqr','colorqrcode','swatchbarcode','colourbarcode','colorbarcode'])||code+'-'+cc,stock:pick(r,['stock']),sample:(pick(r,['sample'])||'Y').toUpperCase().startsWith('N')?'N':'Y'})});
+  let cc=pick(r,['colourcode','colorcode','colour','color']);if(cc){const u=String(cc).toUpperCase(),nmx=pick(r,['colourname','colorname']);cc=AFOX_COLOURS.some(x=>x[0]===u)?u:((AFOX_COLOURS.find(x=>x[1].toLowerCase()===String(nmx||cc).trim().toLowerCase())||[])[0]||cc);if(!AFOX_COLOURS.some(x=>x[0]===cc)&&!/^[A-Z]{3}$/.test(cc)){const nn=String(pick(r,['colourname','colorname'])||cc).replace(/[^A-Za-z]/g,'').toUpperCase();cc=(nn+String(cc).replace(/[^A-Za-z]/g,'').toUpperCase()+'XXX').slice(0,3)}if(!AFOX_COLOURS.some(x=>x[0]===cc))(window.__badcol=window.__badcol||[]).push(cc)}if(cc)a.colours.push({code:cc,name:(AFOX_COLOURS.find(x=>x[0]===cc)||[0,pick(r,['colourname','colorname'])||cc])[1],barcode:pick(r,['swatchqrcode','swatchqr','colourqrcode','colourqr','colorqr','colorqrcode','swatchbarcode','colourbarcode','colorbarcode'])||code+'-'+cc,stock:pick(r,['stock']),sample:(pick(r,['sample'])||'Y').toUpperCase().startsWith('N')?'N':'Y'})});
  const arr=Object.values(m).map(a=>({...a,barcode:a.barcode||a.code}));if(!arr.length)return toast('No article rows found – check column names');
  let add=0,upd=0;arr.forEach(a=>{const e=artOf(a.code);if(!e){S.articles.push(a);add++}else{upd++;if(a.mrp)e.mrp=a.mrp;if(a.name)e.name=a.name;if(a.barcode!==a.code)e.barcode=a.barcode;a.colours.forEach(c=>{const x=e.colours.find(y=>y.code===c.code);if(x)Object.assign(x,c);else e.colours.push(c)})}});
  save();const bc=[...new Set(window.__badcol||[])];window.__badcol=[];toast(add+' product(s) added, '+upd+' updated – QR codes generated'+(bc.length?'. Not in the AFOX colour list: '+bc.join(', '):''),bc.length?9000:2500);render()}
@@ -14265,7 +14271,7 @@ async function waTransport(file,text,num,idem,mode){
 function waOrder(){const o=ord();if(!o||!o.work)return;const w=o.work;if(!linesPcs(w.lines))return toast('Add some pieces first');
  modal(`<h3>Send order to ${esc(w.party.name)} on WhatsApp</h3><p class="muted">Sends the order as it stands now, marked “not yet signed”. After the buyer signs, the signed form is offered for sending automatically.</p>
  <label>WhatsApp number (saved to the retailer if you correct it)<input id="wp-num" value="${esc(showPhone(w.waNumber))}" inputmode="tel"></label>
- <div class="row" style="margin-top:12px"><button class="g" data-act="wapreview" data-arg="share">Send PDF + message on WhatsApp</button><button data-act="wapreview" data-arg="chat">Open chat (message only)</button><button class="right" data-act="closemodal">Close</button></div>
+ <div class="row" style="margin-top:12px"><button class="g" data-act="wapreview" data-arg="share">Send PDF + message (pick contact)</button><button data-act="wapreview" data-arg="chat">Open chat (message only)</button><button class="right" data-act="closemodal">Close</button></div>
  <p class="muted" style="font-size:12px">“Send PDF + message” opens the share sheet — choose WhatsApp, then the contact; the PDF and message go together. “Open chat” only fills in the message (WhatsApp does not let a web page attach files), so the PDF must be attached by hand.</p>`,'560px')}
 async function waPreview(mode){const o=ord(),w=o.work,num=ccPhone($('#wp-num').value);if(num.length<11)return toast('Enter a valid WhatsApp number');
  if(num!==w.waNumber){w.waNumber=num;w.party.phone=num;const pp=S.parties.find(x=>x.id===w.party.id);if(pp)pp.phone=num}
@@ -15147,7 +15153,7 @@ function chkHit(v){const r=resolve(v);V.chk.n++;
 async function homeScan(){V.chk={n:0,ok:0,bad:0};V.tab='book';render();await camStart();if(!CAM.on){V.chk=null;return}
  const a=$('#camcust');if(a)a.textContent='Scan check';const b=$('#camord');if(b)b.textContent='Close';setMsg('muted','Point at any tag – the app shows what it reads')}
 function reviewPDF(){const o=ord(),w=o.work;const s={no:o.no,date:o.date,party:w.party,lines:w.lines.filter(l=>sumQ(l.q)>0),sig:null,signedAt:null,rev:o.rev||0,dispatch:w.dispatch||'',tags:w.tags||[],note:w.note||'',dist:distOf(o),exh:exhOf(o),draft:true};const f=pdfFile(s);dl(f,f.name);toast('PDF saved (not yet signed)',2500)}
-Object.assign(ACT,{homescan(){homeScan()},async revprint(){if(!linesPcs(ord().work.lines))return toast('Add some pieces first');
+Object.assign(ACT,{mrptog(){try{localStorage.setItem('afox_mrp',mrpOn()?'0':'1')}catch(e){}toast(mrpOn()?'MRP will show on the order form':'MRP hidden on the order form',1800);render()},homescan(){homeScan()},async revprint(){if(!linesPcs(ord().work.lines))return toast('Add some pieces first');
   const o=ord(),w=o.work,sn={no:o.no,date:o.date,party:w.party,lines:w.lines.filter(l=>sumQ(l.q)>0),sig:null,signedAt:null,rev:o.rev||0,dispatch:w.dispatch||'',tags:w.tags||[],note:w.note||'',dist:distOf(o),exh:exhOf(o),draft:true};
   const f=pdfFile(sn),touch=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
   if(!touch){window.print();return}
@@ -15178,7 +15184,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.matches||!t.ma
 function waDistModal(){const o=ord();if(!o||!o.work)return;const w=o.work;if(!linesPcs(w.lines))return toast('Add some pieces first');const d=distOf(o);
  if(ccPhone(d.phone).length<11)return modal(`<h3>Distributor number missing</h3><p>${esc(d.name)} has no WhatsApp number saved. Ask an admin to add it under Distributors → Edit, then try again.</p><div class="row"><button class="right" data-act="closemodal">Close</button></div>`,'480px');
  modal(`<h3>Send order to distributor — ${esc(d.name)}</h3><p class="muted">${esc(showPhone(d.phone))} · order ${esc(o.no)} for ${esc(w.party.name||'this retailer')}, ${linesPcs(w.lines)} pcs.</p>
- <div class="row" style="margin-top:12px"><button class="g" data-act="wadshare">Send PDF + message on WhatsApp</button><button data-act="wadchat">Open chat (message only)</button><button class="right" data-act="closemodal">Close</button></div>
+ <div class="row" style="margin-top:12px"><button class="g" data-act="wadshare">Send PDF + message (pick contact)</button><button data-act="wadchat">Open chat (message only)</button><button class="right" data-act="closemodal">Close</button></div>
  <p class="muted" style="font-size:12px">“Send PDF” opens the share sheet: choose WhatsApp, then the distributor. “Open chat” jumps to the distributor’s number with the message ready and downloads the PDF to attach.</p>`,'520px')}
 async function waDistSend(mode){const o=ord(),w=o.work,d=distOf(o),num=ccPhone(d.phone);if(num.length<11)return toast('Add the distributor’s number under Distributors');
  const s={no:o.no,date:o.date,party:w.party,lines:w.lines.filter(l=>sumQ(l.q)>0),sig:null,signedAt:null,rev:o.rev||0,dispatch:w.dispatch||'',tags:w.tags||[],note:w.note||'',dist:d,exh:exhOf(o),draft:true};
@@ -15200,6 +15206,16 @@ if(typeof ICA!=='undefined'){ICA.waret='wa';ICA.wadist='wa';ICA.wadshare='wa'}
    const fix=l=>{if(l&&l.art===a.code&&l.col===old){l.col=nc;l.colName=nm}};(S.orders||[]).forEach(o=>{(o.lines||[]).forEach(fix);if(o.work)(o.work.lines||[]).forEach(fix)});
    c.code=nc;c.name=nm;n++}));
   S.colourV=1;if(n){try{logA('colour codes','changed to AFOX 3-letter codes',n+' colours')}catch(e){}save()}}catch(e){}}})();
+
+/* second pass: any other colour code that is not 3 letters (e.g. Sky = SK) becomes a 3-letter code made from its name */
+(function(){const _e=ensure;ensure=function(){_e();try{if(!S||!S.articles||S.colourV>=2)return;let n=0;
+  const mk=(c,a)=>{let b=String(c.name||c.code||'').replace(/[^A-Za-z]/g,'').toUpperCase();if(b.length<3)b=(b+String(c.code||'').replace(/[^A-Za-z]/g,'').toUpperCase()+'XXX').slice(0,3);else b=b.slice(0,3);
+   let cand=b,i=0;const used=x=>a.colours.some(y=>y!==c&&y.code===x)||AFOX_COLOURS.some(y=>y[0]===x&&y[1]!==c.name);while(used(cand)&&i<26)cand=b.slice(0,2)+String.fromCharCode(65+i++);return cand};
+  S.articles.forEach(a=>(a.colours||[]).forEach(c=>{if(/^[A-Z]{3}$/.test(c.code))return;const old=c.code,nc=mk(c,a),oldBc=c.barcode;
+   if(!oldBc||oldBc===a.code+'-'+old){c.alias=a.code+'-'+old;c.barcode=a.code+'-'+nc}else c.alias=c.alias||a.code+'-'+old;
+   const fix=l=>{if(l&&l.art===a.code&&l.col===old)l.col=nc};(S.orders||[]).forEach(o=>{(o.lines||[]).forEach(fix);if(o.work)(o.work.lines||[]).forEach(fix)});
+   c.code=nc;n++}));
+  S.colourV=2;if(n){try{logA('colour codes','changed to 3-letter codes',n+' colours')}catch(e){}save()}}catch(e){}}})();
 
 /* ---------- Home button on every page ---------- */
 ACT.gohome=function(){const had=V.cur&&ord&&ord()&&ord().work&&linesPcs(ord().work.lines)>0;try{if(CAM.on)camStop()}catch(e){}try{closeModal()}catch(e){}
