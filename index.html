@@ -13630,6 +13630,7 @@ function scaleQ(q,f){const r={};for(const s in q){const v=q[s]*f;if(v>0)r[s]=Mat
 function removeLine(k){const o=ord(),i=o.work.lines.findIndex(l=>key(l)===k);if(i<0)return;V.undo={line:o.work.lines[i],idx:i};o.work.lines.splice(i,1);V.sel.delete(k);save();render()}
 
 /* ================= review, sign, finalize ================= */
+const COPIES3=['DISTRIBUTOR COPY','RETAILER COPY','OFFICE COPY'];const copiesOn=()=>{try{return localStorage.getItem('afox_copies')!=='0'}catch(e){return true}};
 const mrpOn=()=>{try{return localStorage.getItem('afox_mrp')!=='0'}catch(e){return true}};
 function tableHTML(lines){
  const mo=mrpOn(),gs=groups(lines);let tot=0;const gt={};
@@ -13648,9 +13649,9 @@ function viewReview(){
  <table style="margin-bottom:8px"><tr><td><b>Party:</b> ${esc(p.name)}<br><b>Phone:</b> ${esc(showPhone(w.waNumber))}<br><b>City / State:</b> ${esc(p.city)}, ${esc(p.state)}<br><b>Address:</b> ${esc(p.address)}</td>
  <td><b>Order no:</b> ${esc(o.no)}${o.status==='confirmed'?' (revision R'+(o.rev+1)+')':''}<br><b>Date:</b> ${fmtDate(o.date)}<br><b>Dispatch date:</b> ${w.dispatch?fmtDate(w.dispatch):'—'}<br><b>Distributor:</b> ${esc(d.name)}</td></tr></table>
  ${(w.tags&&w.tags.length)||w.note?`<p style="margin:0 0 8px"><b>Note:</b> ${esc([...(w.tags||[]),w.note||''].filter(Boolean).join(' – '))}</p>`:''}${tableHTML(w.lines)}</div>
- <div class="row noprint" style="margin-top:12px"><button data-act="mrptog">${mrpOn()?'☑ MRP on form':'☐ MRP on form'}</button><button data-act="revprint">Print</button><button data-act="revpdf">Save as PDF</button><button class="g" data-act="waret">WhatsApp retailer</button><button class="g" data-act="wadist">WhatsApp distributor</button></div>
+ <div class="row noprint" style="margin-top:12px"><button data-act="copytog">${copiesOn()?'☑ 3 copies':'☐ 3 copies'}</button><button data-act="mrptog">${mrpOn()?'☑ MRP on form':'☐ MRP on form'}</button><button data-act="revprint">Print</button><button data-act="revpdf">Save as PDF</button><button class="g" data-act="waret">WhatsApp retailer</button><button class="g" data-act="wadist">WhatsApp distributor</button></div>
  <div class="card noprint" style="margin-top:12px"><h3>Buyer's signature</h3><canvas id="sig"></canvas>
- <div class="row" style="margin-top:8px"><button data-act="sigclear">Clear</button><button class="g" data-act="sign">✔ Confirm &amp; sign order</button></div></div>`}
+ <div class="row" style="margin-top:8px"><button data-act="sigclear">Clear</button><button class="g" data-act="sign">✔ Confirm &amp; sign order</button><button data-act="signpaper">✔ Confirm – signed on paper</button></div></div>`}
 function initSig(){
  const c=$('#sig');if(!c)return;const r=c.getBoundingClientRect();c.width=r.width*2;c.height=r.height*2;
  const x=c.getContext('2d');x.scale(2,2);x.lineWidth=2.2;x.lineCap='round';x.strokeStyle='#111';V.sigDrawn=false;let on=false;
@@ -13659,9 +13660,9 @@ function initSig(){
  c.onpointermove=e=>{if(!on)return;const[a,b]=pt(e);x.lineTo(a,b);x.stroke();V.sigDrawn=true};
  c.onpointerup=()=>on=false}
 function finalize(){
- const o=ord();if(lockGuard(o))return;if(!V.sigDrawn)return toast('Buyer must sign first');
+ const o=ord();if(lockGuard(o))return;if(!V.sigDrawn&&!V.paper)return toast('Buyer must sign first');
  if(!o.work.dispatch)return toast('Select a dispatch date first – tap “Back to correct”',3600);
- const sig=$('#sig').toDataURL('image/png'),w=o.work;
+ const sig=V.paper?'':$('#sig').toDataURL('image/png'),w=o.work;
  if(o.status==='confirmed'){o.revisions.push({rev:o.rev,signedAt:o.signedAt,sig:o.sig,lines:o.lines,party:o.party,waNumber:o.waNumber,dispatch:o.dispatch});o.rev++}
  o.lines=w.lines.filter(l=>sumQ(l.q)>0);o.party=w.party;o.waNumber=w.waNumber;o.dispatch=w.dispatch;o.tags=w.tags||[];o.note=w.note||'';o.sig=sig;o.signedAt=new Date().toISOString();o.signedBy=byName();o.status='confirmed';o.exhSnap=o.exhSnap||clone(exhOf(o));o.work=null;logA(o.rev?'sign revision R'+(o.rev+1):'sign order',o.no,o.party.name+' · '+linesPcs(o.lines)+' pcs');
  o.wa={status:'not_sent',at:null,tries:o.wa?o.wa.tries:0};
@@ -13670,7 +13671,8 @@ function finalize(){
 
 /* ================= PDF ================= */
 function snapOf(o){return{no:o.no,date:o.date,party:o.party,lines:o.lines,sig:o.sig,signedAt:o.signedAt,rev:o.rev,dispatch:o.dispatch||'',tags:o.tags||[],note:o.note||'',dist:distOf(o),exh:o.exhSnap||exhOf(o)}}
-function buildPDF(s){
+function buildPDF(s,copies){
+ copies=copies&&copies.length?copies:[''];let lbl='';
  const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
  const mo=mrpOn(),M=10,cw=[26,mo?38:54,mo?16:0,...SIZES.map(()=>14),20],tw=cw.reduce((a,b)=>a+b,0),rh=6.2,PH=210;
  const img=(src,x,y,w,h)=>{try{doc.addImage(src,src.indexOf('image/png')>0?'PNG':'JPEG',x,y,w,h)}catch(e){}};
@@ -13680,6 +13682,7 @@ function buildPDF(s){
   doc.setFont('helvetica','bold').setFontSize(13).text(s.draft?'ORDER SUMMARY':'EXHIBITION ORDER FORM',148.5,M+6,{align:'center'});
   doc.setFont('helvetica','normal').setFontSize(8).text(s.exh.name+' · '+s.exh.city+(s.exh.venue?' · '+s.exh.venue:''),148.5,M+11,{align:'center'});
   if(s.dist.logo)img(s.dist.logo,297-M-32,M,32,14);else doc.setFont('helvetica','bold').setFontSize(11).text(s.dist.name,297-M,M+8,{align:'right'});
+  if(lbl)doc.setFont('helvetica','bold').setFontSize(8).text(lbl,297-M,M+16.5,{align:'right'});
   const y=M+19;doc.setFont('helvetica','normal').setFontSize(9);
   const adr=String(s.party.address||'').replace(/\s+/g,' ').trim(),AX=M+17,aw=tw/2-AX+M-3;
   const al=adr?doc.splitTextToSize(adr,aw).slice(0,5):[''],bh=Math.max(19,19.5+4.3*al.length);
@@ -13696,6 +13699,8 @@ function buildPDF(s){
   doc.setFont('helvetica',o.b?'bold':'normal').setFontSize(o.fs||8);if(o.col)doc.setTextColor(...o.col);
   if(t!==''&&t!=null)doc.text(String(t),o.l?x+1.5:x+w/2,y+4.3,{align:o.l?'left':'center'});doc.setTextColor(0)};
  const thead=y=>{let x=M;['Article No','Colour','MRP',...SIZES,'Total'].forEach((t,i)=>{cell(i,x,y,t,{b:1,fill:[226,225,220]});x+=cw[i]});return y+rh};
+ const starts=[];
+ copies.forEach((cp,ci)=>{lbl=cp;if(ci>0)doc.addPage();starts.push(doc.getNumberOfPages());
  let y=thead(head(true));
  const need=()=>{if(y+rh>PH-M-14){doc.addPage();y=thead(head(false))}};
  const gt={};let tot=0;
@@ -13708,15 +13713,16 @@ function buildPDF(s){
  need();let x=M;cell(0,x,y,'',{fill:[17,17,17]});x+=cw[0];cell(1,x,y,'ORDER TOTAL',{b:1,l:1,fill:[17,17,17],col:[255,255,255]});x+=cw[1];cell(2,x,y,'',{fill:[17,17,17]});x+=cw[2];
  SIZES.forEach((z,k)=>{cell(3+k,x,y,gt[z]||'',{b:1,fill:[17,17,17],col:[255,255,255]});x+=cw[3+k]});cell(3+SIZES.length,x,y,tot,{b:1,fill:[17,17,17],col:[255,255,255]});y+=rh+6;
  if(y+34>PH-M){doc.addPage();y=M+8}
- if(s.draft){}else{
- doc.setFont('helvetica','bold').setFontSize(9).text("Buyer's signature",M,y);if(s.sig)img(s.sig,M,y+2,60,22);
- doc.setFont('helvetica','normal').setFontSize(8).text('Signed by '+s.party.name+' on '+new Date(s.signedAt).toLocaleString(),M,y+28)}
- const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(7).setTextColor(120).text(s.no+'  ·  page '+i+'/'+n,297-M,PH-5,{align:'right'});doc.setTextColor(0)}
+ doc.setFont('helvetica','bold').setFontSize(9).text("Buyer's signature",M,y);
+ if(s.sig){img(s.sig,M,y+2,60,22);doc.setFont('helvetica','normal').setFontSize(8).text('Signed by '+s.party.name+' on '+new Date(s.signedAt).toLocaleString(),M,y+28)}
+ else{doc.setDrawColor(120).rect(M,y+2,80,24);doc.setFont('helvetica','normal').setFontSize(8).text('Name & stamp: '+s.party.name,M,y+31);doc.setFont('helvetica','bold').setFontSize(9).text('For AFOX / Distributor',M+110,y);doc.rect(M+110,y+2,80,24);doc.setFont('helvetica','normal').setFontSize(8).text('Date: ____ / ____ / ________',M+110,y+31)}
+ });
+ const n=doc.getNumberOfPages();starts.push(n+1);for(let c=0;c<copies.length;c++)for(let i=starts[c];i<starts[c+1];i++){doc.setPage(i);doc.setFontSize(7).setTextColor(120).text(s.no+'  ·  '+(copies[c]?copies[c]+'  ·  ':'')+'page '+(i-starts[c]+1)+'/'+(starts[c+1]-starts[c]),297-M,PH-5,{align:'right'});doc.setTextColor(0)}
  return doc}
 const pdfName=s=>'Order_'+s.no+''+(s.rev?'_R'+(s.rev+1):'')+'_'+s.party.name.replace(/[^A-Za-z0-9]+/g,'_')+'.pdf';
-function pdfFile(s){const d=buildPDF(s);return new File([d.output('blob')],pdfName(s),{type:'application/pdf'})}
+function pdfFile(s,copies){const d=buildPDF(s,copies);return new File([d.output('blob')],pdfName(s),{type:'application/pdf'})}
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
-function downloadPDF(id,rev){const o=S.orders.find(x=>x.id===id);const s=rev==null||rev==='cur'?snapOf(o):(()=>{const r=o.revisions.find(x=>x.rev==rev);return{...snapOf(o),...r}})();const f=pdfFile(s);dl(f,f.name)}
+function downloadPDF(id,rev){const o=S.orders.find(x=>x.id===id);const s=rev==null||rev==='cur'?snapOf(o):(()=>{const r=o.revisions.find(x=>x.rev==rev);return{...snapOf(o),...r}})();const f=pdfFile(s,copiesOn()?COPIES3:null);dl(f,f.name)}
 
 /* ================= WhatsApp ================= */
 function modal(h,w){$('#mbox').innerHTML=h;$('#mbox').style.maxWidth=w||'';$('#modal').classList.add('on')}
@@ -13738,7 +13744,7 @@ async function waSend(arg,tg,md){
  if(toD){num=ccPhone(distOf(o).phone);if(num.length<11)return toast('Add the distributor’s number under Distributors')}
  else{num=ccPhone($('#wa-num').value);if(num.length<11)return toast('Enter a valid WhatsApp number');
   if(num!==o.waNumber){o.waNumber=num;o.party.phone=num;const pp=S.parties.find(x=>x.id===o.party.id);if(pp)pp.phone=num}}
- const s=snapOf(o),file=pdfFile(s),w=toD?(o.waD=o.waD||{status:'not_sent',tries:0,at:null}):o.wa;w.tries=(w.tries||0)+1;w.at=new Date().toISOString();
+ const s=snapOf(o),file=pdfFile(s,[toD?'DISTRIBUTOR COPY':'RETAILER COPY']),w=toD?(o.waD=o.waD||{status:'not_sent',tries:0,at:null}):o.wa;w.tries=(w.tries||0)+1;w.at=new Date().toISOString();
  const text=toD?'AFOX – order '+o.no+' from your retailer '+o.party.name+' ('+o.party.city+'), '+linesPcs(o.lines)+' pcs at '+s.exh.name+'. Signed copy attached. – AFOX / Trousers & Beyond'
   :'Dear '+o.party.name+', thank you for your order '+o.no+' at '+s.exh.name+'. Please find your signed order attached. – AFOX / Trousers & Beyond';
  try{w.status=await waTransport(file,text,num,o.no+'-R'+o.rev+(toD?'-D':''),m);logA(toD?'send to distributor':'send to retailer',o.no,(toD?distOf(o).name:o.party.name)+' · '+w.status)}
@@ -14090,7 +14096,7 @@ const ACT={
  close(){const o=ord(),w=o.work;if(!linesPcs(w.lines))return toast('No pieces entered yet');
   const z=w.lines.filter(l=>!sumQ(l.q));if(z.length){if(!confirm(z.length+' colour(s) have no quantity and will be dropped: '+z.map(l=>l.colName).join(', ')+'. Continue?'))return;w.lines=w.lines.filter(l=>sumQ(l.q))}
   V.review=true;save();render();window.scrollTo(0,0)},
- backedit(){V.review=false;render()},sigclear(){initSig()},sign(){finalize()},
+ backedit(){V.review=false;render()},sigclear(){initSig()},sign(){finalize()},signpaper(){V.paper=true;try{finalize()}finally{V.paper=false}},
  revise(id){const o=S.orders.find(x=>x.id===id);logA('start revision',o.no,o.party.name);o.work={lines:clone(o.lines),party:clone(o.party),waNumber:o.waNumber,dispatch:o.dispatch||'',tags:clone(o.tags||[]),note:o.note||''};save();ACT.open(id)},
  deldraft(id){if(!confirm('Delete this draft?'))return;const _d=S.orders.find(o=>o.id===id);if(_d)logA('delete draft',_d.no,_d.work?_d.work.party.name:'');S.orders=S.orders.filter(o=>o.id!==id);save();render()},
  cancelorder(id){if(!confirm('Cancel this confirmed order? It will be removed from all totals.'))return;const o=S.orders.find(x=>x.id===id);o.status='cancelled';o.work=null;logA('cancel order',o.no,o.party.name);save();render()},
@@ -14148,7 +14154,7 @@ document.addEventListener('change',e=>{const t=e.target;if(v8change(t))return;
  if(t.id==='qo-art'){V.qr.art=t.checked;render();return}if(t.id==='qo-col'){V.qr.col=t.checked;render();return}if(t.id==='qo-mrp'){V.qr.mrp=t.checked;render();return}
  if(t.id==='qo-size'){V.qr.size=t.value;render();return}if(t.id==='qo-copies'){V.qr.copies=Math.max(1,Math.min(50,parseInt(t.value)||1));render();return}
  if(t.classList.contains('sel')){t.checked?V.sel.add(t.dataset.k):V.sel.delete(t.dataset.k);return}
- if(t.id==='np-exh'){V.np.exh=t.value;return}if(t.id==='np-dist'){V.np.dist=t.value;return}
+ if(t.id==='np-exh'){V.np.exh=t.value;render();return}if(t.id==='np-dist'){V.np.dist=t.value;return}
  if((t.id==='pp-cam'||t.id==='pp-file')&&t.files[0]){const fl=t.files[0];t.value='';shrinkImg(fl).then(d=>{V.pphoto=d;$('#pp-prev').innerHTML=photoBox()}).catch(()=>toast('Could not read that photo'));return}
  if(t.id==='cu-st'){V.cu.st=t.value;render();return}if(t.id==='cu-d'){V.cu.d=t.value;render();return}
  if(t.id==='df-logo'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{V.dlogo=fr.result;$('#df-prev').innerHTML='<img src="'+fr.result+'" style="height:40px">'};fr.readAsDataURL(t.files[0]);return}
@@ -14276,7 +14282,7 @@ function waOrder(){const o=ord();if(!o||!o.work)return;const w=o.work;if(!linesP
 async function waPreview(mode){const o=ord(),w=o.work,num=ccPhone($('#wp-num').value);if(num.length<11)return toast('Enter a valid WhatsApp number');
  if(num!==w.waNumber){w.waNumber=num;w.party.phone=num;const pp=S.parties.find(x=>x.id===w.party.id);if(pp)pp.phone=num}
  const s={no:o.no,date:o.date,party:w.party,lines:w.lines.filter(l=>sumQ(l.q)>0),sig:null,signedAt:null,rev:o.rev||0,dispatch:w.dispatch||'',tags:w.tags||[],note:w.note||'',dist:distOf(o),exh:exhOf(o),draft:true};
- const file=pdfFile(s),text='Dear '+w.party.name+', here is your order '+o.no+' at '+s.exh.name+' ('+linesPcs(s.lines)+' pcs). It is not final until you sign. – AFOX / Trousers & Beyond';
+ const file=pdfFile(s,['RETAILER COPY']),text='Dear '+w.party.name+', here is your order '+o.no+' at '+s.exh.name+' ('+linesPcs(s.lines)+' pcs). It is not final until you sign. – AFOX / Trousers & Beyond';
  try{await waTransport(file,text,num,o.no+'-draft','chat'===mode?'chat':'share');logA('whatsapp preview',o.no,w.party.name);toast('Handed to WhatsApp');closeModal()}catch(e){if(!(e&&e.name==='AbortError'))toast('Could not send – use Download PDF from Orders later')}save()}
 
 /* ---------- visitors / follow-ups ---------- */
@@ -14719,14 +14725,14 @@ function tabbar(){
  const on=x=>V.tab===x?' on':'',b=(tab,lb)=>`<button class="${on(tab).trim()}" data-tab="${tab}">${lb}</button>`;
  t.innerHTML=b('book','Book')+b('orders','Orders')+b('dists','Distributors')+`<button class="${MORE_TABS.includes(V.tab)?'on':''}" data-act="moremenu">More</button>`}
 function moreMenu(){
- const it=[['customers','Retailers'],['products','Products'],['qr','QR codes'],['rep','Reports']];if(isAdmin()){it.unshift(['an','Analysis']);it.push(['setup','Setup'])};
- modal(`<h3 style="margin-top:0">More</h3><div style="display:flex;flex-direction:column;gap:10px">${it.map(([k,l])=>`<button data-act="gotab" data-arg="${k}" style="justify-content:flex-start;min-height:52px;font-size:13px">${l}</button>`).join('')}${bioShow()?`<button data-act="${bioMine()?'biooff':'bioon'}" style="justify-content:flex-start;min-height:52px;font-size:13px">${bioMine()?'Turn off Face ID on this phone':'Turn on Face ID / fingerprint'}</button>`:''}<button data-act="bkpnow" style="justify-content:flex-start;min-height:52px;font-size:13px">Save backup${backupDue()?' <span style="color:var(--acc)">● due</span>':''}</button><button data-act="logout" style="justify-content:flex-start;min-height:52px;font-size:13px">Sign out</button></div><button class="themebtn wide" data-act="theme" data-label="1" style="margin-top:10px"></button><div class="row" style="margin-top:16px"><button data-act="closemodal">Close</button></div>`)}
+ const it=[['customers','Retailers'],['exh','Exhibitions'],['products','Products'],['qr','QR codes'],['rep','Reports']];if(isAdmin()){it.unshift(['an','Analysis']);it.push(['setup','Setup'])};
+ modal(`<h3 style="margin-top:0">More</h3><div style="display:flex;flex-direction:column;gap:10px">${it.map(([k,l])=>`<button data-act="gotab" data-arg="${k}" style="justify-content:flex-start;min-height:52px;font-size:13px">${l}</button>`).join('')}<button data-act="bkpnow" style="justify-content:flex-start;min-height:52px;font-size:13px">Save backup${backupDue()?' <span style="color:var(--acc)">● due</span>':''}</button><button data-act="logout" style="justify-content:flex-start;min-height:52px;font-size:13px">Sign out</button></div><button class="themebtn wide" data-act="theme" data-label="1" style="margin-top:10px"></button><div class="row" style="margin-top:16px"><button data-act="closemodal">Close</button></div>`)}
 Object.assign(ACT,{moremenu:moreMenu,gotab(k){closeModal();V.tab=k;render()}});
 const CH={beige:'#d8c7a8',wood:'#7a5a3c',mouse:'#9a948c',pista:'#9aa77f',navy:'#2f3d5a',black:'#1f1f1f',white:'#f4f2ee',grey:'#9a9a9a',gray:'#9a9a9a',olive:'#6b6b3a',brown:'#6b4a32',khaki:'#b5a577',cream:'#efe4cc',blue:'#3b5f8a',green:'#4f7a52',maroon:'#6e2a35',charcoal:'#3d3d3d',sand:'#d4bf99',coffee:'#5a4030',tan:'#b89868',stone:'#b9b2a4',steel:'#7d8791',sky:'#9dc0dc',rust:'#a24e2c',mustard:'#c9a227',peach:'#eab69f',pink:'#e5aeb7',red:'#a63030',teal:'#3f7f7a',wine:'#5e2531',mint:'#b9d8c4',lavender:'#b9a9d0',ivory:'#f1ead6',silver:'#b8b8b8',taupe:'#8b7b6b',camel:'#b88a55',denim:'#41597f',coal:'#2b2b2b',ash:'#aaa8a2',lemon:'#e9dc8a',orange:'#d9803a',purple:'#6d4a7c',yellow:'#d9bf4a'};
 function colHex(n){const k=String(n||'').toLowerCase();if(CH[k])return CH[k];for(const w in CH)if(k.includes(w))return CH[w];let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))%360;return'hsl('+(20+h%40)+',18%,'+(55+h%20)+'%)'}
 function greet(){const h=new Date().getHours();return h<12?'Good morning.':h<17?'Good afternoon.':'Good evening.'}
 function homeHead(){
- const ex=S.exhibitions.find(e=>e.id===(V.np&&V.np.exh))||S.exhibitions[0];if(!ex)return'';
+ const ex=S.exhibitions.find(e=>e.id===(V.np&&V.np.exh))||(typeof curExh==='function'?curExh():S.exhibitions[0]);if(!ex)return'';
  const all=S.orders.filter(o=>o.exhId===ex.id&&o.status==='confirmed'),td=today(),os=all.filter(o=>dayOf(o)===td||o.date===td);
  const pcs=os.reduce((a,o)=>a+linesPcs(o.lines),0),dr=S.orders.filter(o=>o.exhId===ex.id&&o.status==='draft').length;
  const cols=[];all.forEach(o=>o.lines.forEach(l=>{if(l.colName&&!cols.includes(l.colName))cols.push(l.colName)}));
@@ -15152,10 +15158,10 @@ function chkHit(v){const r=resolve(v);V.chk.n++;
  else{V.chk.bad++;beep(0);setMsg('bad','✗ Read "'+String(v).slice(0,60)+'" but it is not in the product list')}}
 async function homeScan(){V.chk={n:0,ok:0,bad:0};V.tab='book';render();await camStart();if(!CAM.on){V.chk=null;return}
  const a=$('#camcust');if(a)a.textContent='Scan check';const b=$('#camord');if(b)b.textContent='Close';setMsg('muted','Point at any tag – the app shows what it reads')}
-function reviewPDF(){const o=ord(),w=o.work;const s={no:o.no,date:o.date,party:w.party,lines:w.lines.filter(l=>sumQ(l.q)>0),sig:null,signedAt:null,rev:o.rev||0,dispatch:w.dispatch||'',tags:w.tags||[],note:w.note||'',dist:distOf(o),exh:exhOf(o),draft:true};const f=pdfFile(s);dl(f,f.name);toast('PDF saved (not yet signed)',2500)}
-Object.assign(ACT,{mrptog(){try{localStorage.setItem('afox_mrp',mrpOn()?'0':'1')}catch(e){}toast(mrpOn()?'MRP will show on the order form':'MRP hidden on the order form',1800);render()},homescan(){homeScan()},async revprint(){if(!linesPcs(ord().work.lines))return toast('Add some pieces first');
+function reviewPDF(){const o=ord(),w=o.work;const s={no:o.no,date:o.date,party:w.party,lines:w.lines.filter(l=>sumQ(l.q)>0),sig:null,signedAt:null,rev:o.rev||0,dispatch:w.dispatch||'',tags:w.tags||[],note:w.note||'',dist:distOf(o),exh:exhOf(o),draft:true};const f=pdfFile(s,copiesOn()?COPIES3:null);dl(f,f.name);toast(copiesOn()?'PDF saved – 3 copies (distributor, retailer, office)':'PDF saved',2800)}
+Object.assign(ACT,{copytog(){try{localStorage.setItem('afox_copies',copiesOn()?'0':'1')}catch(e){}toast(copiesOn()?'PDF / print will have 3 copies':'PDF / print will have 1 copy',1800);render()},mrptog(){try{localStorage.setItem('afox_mrp',mrpOn()?'0':'1')}catch(e){}toast(mrpOn()?'MRP will show on the order form':'MRP hidden on the order form',1800);render()},homescan(){homeScan()},async revprint(){if(!linesPcs(ord().work.lines))return toast('Add some pieces first');
   const o=ord(),w=o.work,sn={no:o.no,date:o.date,party:w.party,lines:w.lines.filter(l=>sumQ(l.q)>0),sig:null,signedAt:null,rev:o.rev||0,dispatch:w.dispatch||'',tags:w.tags||[],note:w.note||'',dist:distOf(o),exh:exhOf(o),draft:true};
-  const f=pdfFile(sn),touch=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+  const f=pdfFile(sn,copiesOn()?COPIES3:null),touch=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
   if(!touch){window.print();return}
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){toast('Choose Print in the list that opens',3500);await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
   const u=URL.createObjectURL(f);if(!window.open(u,'_blank'))dl(f,f.name)},revpdf(){if(!linesPcs(ord().work.lines))return toast('Add some pieces first');reviewPDF()}});
@@ -15188,7 +15194,7 @@ function waDistModal(){const o=ord();if(!o||!o.work)return;const w=o.work;if(!li
  <p class="muted" style="font-size:12px">“Send PDF” opens the share sheet: choose WhatsApp, then the distributor. “Open chat” jumps to the distributor’s number with the message ready and downloads the PDF to attach.</p>`,'520px')}
 async function waDistSend(mode){const o=ord(),w=o.work,d=distOf(o),num=ccPhone(d.phone);if(num.length<11)return toast('Add the distributor’s number under Distributors');
  const s={no:o.no,date:o.date,party:w.party,lines:w.lines.filter(l=>sumQ(l.q)>0),sig:null,signedAt:null,rev:o.rev||0,dispatch:w.dispatch||'',tags:w.tags||[],note:w.note||'',dist:d,exh:exhOf(o),draft:true};
- const file=pdfFile(s),text='AFOX – order '+o.no+' from retailer '+w.party.name+(w.party.city?' ('+w.party.city+')':'')+', '+linesPcs(s.lines)+' pcs at '+s.exh.name+'. – AFOX / Trousers & Beyond';
+ const file=pdfFile(s,['DISTRIBUTOR COPY']),text='AFOX – order '+o.no+' from retailer '+w.party.name+(w.party.city?' ('+w.party.city+')':'')+', '+linesPcs(s.lines)+' pcs at '+s.exh.name+'. – AFOX / Trousers & Beyond';
  try{await waTransport(file,text,num,o.no+'-draft-D',mode);logA('whatsapp to distributor',o.no,d.name);toast('Handed to WhatsApp');closeModal()}catch(e){if(!(e&&e.name==='AbortError'))toast('Could not send – try again')}save()}
 function waChoose(){const o=ord();if(!o||!o.work)return;if(!linesPcs(o.work.lines))return toast('Add some pieces first');const d=distOf(o);
  modal(`<h3>Send this order on WhatsApp</h3><div class="row" style="flex-direction:column;align-items:stretch;gap:10px;margin-top:10px"><button class="g" data-act="waret">To the retailer — ${esc(o.work.party.name||'')}</button><button class="g" data-act="wadist">To the distributor — ${esc(d.name)}</button><button data-act="closemodal">Close</button></div>`,'460px')}
@@ -15225,6 +15231,91 @@ ACT.gohome=function(){const had=V.cur&&ord&&ord()&&ord().work&&linesPcs(ord().wo
  if(!home){const b=document.createElement('div');b.id='homebar';b.className='noprint';b.innerHTML='<button class="sm" data-act="gohome" aria-label="Back to home">⌂ Home</button>';m.insertBefore(b,m.firstChild)}
  const br=document.querySelector('header#top .brand');if(br&&!br.dataset.h){br.dataset.h=1;br.style.cursor='pointer';br.setAttribute('data-act','gohome')}}catch(e){}}})();
 if(typeof ICA!=='undefined')ICA.gohome='arrow';
+
+/* ---------- v0.18: current exhibition, Exhibitions page, parked list, tidy Setup ---------- */
+ICA.parked='park';ICA.curexh='clock';ICA.exhs='cal';
+const curExh=()=>S.exhibitions.find(e=>e.cur&&!e.locked)||S.exhibitions.find(e=>e.cur)||S.exhibitions.find(e=>!e.locked)||S.exhibitions[0]||null;
+const exStats=id=>{const all=S.orders.filter(o=>o.exhId===id&&o.status==='confirmed'),dr=S.orders.filter(o=>o.exhId===id&&o.status==='draft');
+ return{all,dr,pcs:all.reduce((a,o)=>a+linesPcs(o.lines),0),ret:new Set(all.map(o=>o.party&&o.party.id)).size}};
+const exDistOk=e=>!!(e&&e.distId&&S.settings.distributors.some(d=>d.id===e.distId));
+
+/* ---- home tiles: parked orders + current exhibition + Exhibitions, no Face ID ---- */
+homeTiles=function(){
+ const ex=curExh(),adm=isAdmin(),st=ex?exStats(ex.id):{all:[],dr:[],pcs:0},np=S.orders.filter(o=>o.status==='draft').length;
+ const t=(act,arg,ic,lb,cls,sub)=>`<button class="tile ${cls||''}" data-act="${act}"${arg?` data-arg="${arg}"`:''}>${icSVG(ic)}<span>${lb}</span>${sub?`<small style="text-transform:none;letter-spacing:0;opacity:.7">${sub}</small>`:''}</button>`;
+ return`<div class="homehead"><div class="sbrow"><p class="sb">${ex?esc(ex.name)+' · '+esc(ex.city):'AFOX exhibition order desk'}</p><button class="themebtn" data-act="theme"></button></div></div>
+ <div class="tiles">${t('neworder','','plus','New order','wide')}${ex?t('curexh','','clock','Current exhibition','wide',esc(ex.name)+' · '+st.all.length+' orders · '+st.pcs+' pcs'):''}${t('parked','','park','Parked orders'+(np?' ('+np+')':''))}${t('gotab','orders','orders','Orders')}${t('gotab','customers','users','Retailers')}${t('gotab','dists','truck','Distributors')}${t('gotab','exh','cal','Exhibitions')}${t('gotab','products','trousers','Products')}${t('gotab','qr','qr','QR codes')}${t('gotab','rep','report','Reports')}${adm?t('gotab','an','chart','Analysis')+t('gotab','setup','sliders','Setup'):''}${t('homescan','','camera','Scan QR')}${t('logout','','logout','Sign out')}</div>`};
+
+/* ---- new order: exhibition defaults to the current one; its distributor is fixed ---- */
+{const _v=viewStart;viewStart=function(){
+ if(!V.np){const c=curExh();V.np={exh:c?c.id:'',dist:exDistOk(c)?c.distId:(S.settings.distributors[0]||{}).id||'',q:'',form:null,pid:null}}
+ const ex=S.exhibitions.find(e=>e.id===V.np.exh);if(exDistOk(ex))V.np.dist=ex.distId;
+ let h=_v();
+ if(exDistOk(ex))h=h.replace(/<label>Distributor<select id="pf-dist">[\s\S]*?<\/select><\/label>/,`<label>Distributor <span class="muted">(set for this exhibition)</span><input type="hidden" id="pf-dist" value="${ex.distId}"><input value="${esc(distName(ex.distId))}" readonly></label>`);
+ return h}}
+
+/* ---- pages ---- */
+const homeBar=m=>{const b=document.createElement('div');b.id='homebar';b.className='noprint';b.innerHTML='<button class="sm" data-act="gohome" aria-label="Back to home">⌂ Home</button>';m.insertBefore(b,m.firstChild)};
+function viewExhs(){
+ const adm=isAdmin(),cur=curExh();
+ return pagehead('Events','Exhibitions',adm?`<button class="p" data-act="exedit" data-arg="">＋ New exhibition</button>`:'')+
+ `<p class="muted" style="margin:0 0 14px">The <b>current</b> exhibition and its <b>distributor</b> are used for every new order, so nobody picks them again each time.${adm?'':' Admins can change them.'}</p>`+
+ (S.exhibitions.length?`<div class="dgrid">${S.exhibitions.map(e=>{const st=exStats(e.id),isC=cur&&cur.id===e.id;
+  return`<div class="dcard"><div class="db"><div class="dn">${e.locked?'🔒 ':''}${esc(e.name)} ${isC?'<span class="tag ok">Current</span>':''}</div>
+  <div class="muted">${esc([e.city,e.venue].filter(Boolean).join(' · '))} · prefix ${esc(e.prefix)}</div>
+  <div class="muted">Distributor: <b>${exDistOk(e)?esc(distName(e.distId)):'not selected'}</b></div>
+  <div class="dm"><div><b>${st.all.length}</b><span>Orders</span></div><div><b>${st.pcs}</b><span>Pieces</span></div><div><b>${st.dr.length}</b><span>Parked</span></div></div></div>
+  <div class="df" style="flex-wrap:wrap"><button class="sm" data-act="exopen" data-arg="${e.id}">Open</button>${adm?`<button class="sm" data-act="exdist" data-arg="${e.id}">Select distributor</button>${isC?'':`<button class="sm" data-act="excur" data-arg="${e.id}">Set as current</button>`}<button class="sm" data-act="exedit" data-arg="${e.id}">Edit</button><button class="sm" data-act="${e.locked?'unlockexh':'lockexh'}" data-arg="${e.id}">${e.locked?'Unlock…':'Lock'}</button>`:''}</div></div>`}).join('')}</div>`:empty('No exhibitions yet'))}
+function viewExhDash(){
+ const e=S.exhibitions.find(x=>x.id===V.exd)||curExh();if(!e)return pagehead('Exhibition','None','')+empty('No exhibition yet');
+ const st=exStats(e.id),td=today(),isC=curExh()&&curExh().id===e.id,today_=st.all.filter(o=>o.date===td);
+ const pend=st.all.filter(o=>o.dispatch&&o.dispatch>=td).length,nots=st.all.filter(o=>o.wa&&o.wa.status==='not_sent').length;
+ const card=(v,l)=>`<div class="mc"><div class="lb">${l}</div><div class="mv">${v}</div></div>`;
+ const dr=st.dr.slice().sort((a,b)=>(b.touched||0)-(a.touched||0));
+ return pagehead('Exhibition',esc(e.name),`<button data-act="gotab" data-arg="exh">← All exhibitions</button>${e.locked?'':`<button class="p" data-act="exnew" data-arg="${e.id}">＋ New order</button>`}`)+
+ `<div class="card"><div class="muted">${esc([e.city,e.venue].filter(Boolean).join(' · '))} · prefix ${esc(e.prefix)} · Distributor: <b>${exDistOk(e)?esc(distName(e.distId)):'not selected'}</b> ${isC?'<span class="tag ok">Current</span>':''} ${e.locked?'<span class="tag bad">Locked</span>':'<span class="tag ok">Open for orders</span>'}</div></div>
+ <div class="mini2" style="margin-top:14px">${card(st.all.length,'Signed orders')}${card(st.pcs.toLocaleString('en-IN'),'Pieces booked')}${card(st.ret,'Retailers')}${card(dr.length,'Parked / draft')}${card(today_.length,'Orders today')}${card(pend,'Dispatch pending')}${card(nots,'Not sent on WhatsApp')}</div>
+ <h3 style="margin-top:22px">Parked orders <span class="muted">(${dr.length}) — tap to continue</span></h3>
+ ${dr.length?`<div class="dgrid">${dr.map(o=>`<div class="dcard" style="cursor:pointer" data-act="open" data-arg="${o.id}"><div class="db"><div class="dn">${esc(o.work.party.name)}</div><div class="muted">${esc(o.work.party.city||'')} · ${esc(o.no)}${o.by?' · '+esc(o.by):''}</div><div class="dm"><div><b>${linesPcs(o.work.lines)}</b><span>pcs so far</span></div><div><b style="font-size:14px">${ago(o.touched)||'—'}</b><span>last edit</span></div></div></div><div class="df"><button class="sm" data-act="open" data-arg="${o.id}">Continue</button><button class="sm d" data-act="deldraft" data-arg="${o.id}">Delete</button></div></div>`).join('')}</div>`:'<p class="muted">No parked orders.</p>'}
+ <h3 style="margin-top:22px">Signed orders <span class="muted">(${st.all.length})</span></h3>
+ <div class="scroll"><table><thead><tr><th>Order</th><th>Retailer</th><th>City</th><th class="n">Pieces</th><th>Dispatch</th><th>WhatsApp</th><th></th></tr></thead><tbody>
+ ${st.all.slice().reverse().map(o=>{const w=WA[(o.wa||{}).status]||['',''];return`<tr><td><b>${esc(o.no)}</b>${o.rev?' <span class="tag">R'+(o.rev+1)+'</span>':''}</td><td>${esc(o.party.name)}${o.by?'<br><span class="muted">by '+esc(o.by)+'</span>':''}</td><td>${esc(o.party.city||'')}</td><td class="n">${linesPcs(o.lines)}</td><td>${o.dispatch?fmtDate(o.dispatch):'—'}</td><td><span class="tag ${w[1]}">${w[0]}</span></td><td style="white-space:nowrap"><button class="sm" data-act="dlpdf" data-arg="${o.id}">PDF</button> <button class="sm" data-act="waprompt" data-arg="${o.id}">WhatsApp</button></td></tr>`}).join('')||'<tr><td colspan="7">'+empty('No signed orders yet')+'</td></tr>'}</tbody></table></div>`}
+function viewParked(){
+ const d=S.orders.filter(o=>o.status==='draft').sort((a,b)=>(b.touched||0)-(a.touched||0));
+ return pagehead('Drafts','Parked orders',`<button class="p" data-act="neworder">＋ New order</button>`)+
+ (d.length?`<p class="muted" style="margin:0 0 14px">${d.length} unsigned order${d.length===1?'':'s'} — tap one to continue where you left off.</p><div class="dgrid">${d.map(o=>`<div class="dcard" style="cursor:pointer" data-act="open" data-arg="${o.id}"><div class="db"><div class="dn">${esc(o.work.party.name)}</div><div class="muted">${esc(o.work.party.city||'')} · ${esc(o.no)}${o.by?' · '+esc(o.by):''}</div><div class="muted">${esc(exhOf(o).name)}</div><div class="dm"><div><b>${linesPcs(o.work.lines)}</b><span>pcs so far</span></div><div><b style="font-size:14px">${ago(o.touched)||'—'}</b><span>last edit</span></div></div></div><div class="df"><button class="sm" data-act="open" data-arg="${o.id}">Continue</button><button class="sm d" data-act="deldraft" data-arg="${o.id}">Delete</button></div></div>`).join('')}</div>`:empty('No parked orders'))}
+
+/* ---- Setup split into sections ---- */
+{const _vs=viewSetup;viewSetup=function(){
+ const h=_vs();if(!isAdmin())return h;
+ const parts=h.split(/(?=<div class="card")/),sec=V.su||'data';
+ const cat=c=>/<h3>Backup/.test(c)?'data':/<h3>Exhibitions/.test(c)?'exh':/<h3>Saved size/.test(c)?'sizes':/<h3>Staff/.test(c)?'team':/<h3>Audit/.test(c)?'log':'sync';
+ const SEC=[['data','Backup & data'],['sizes','Size sets'],['team','Team & staff'],['sync','Sync & security'],['log','Activity log']];
+ return pagehead('Configuration','Setup',`<button data-act="gotab" data-arg="exh">Exhibitions →</button>`)+
+  `<div class="card"><div class="chips">${SEC.map(([k,l])=>`<button class="chip${sec===k?' on':''}" data-act="susec" data-arg="${k}">${l}</button>`).join('')}</div></div>`+
+  parts.slice(1).filter(c=>cat(c)===sec).join('')}}
+
+/* ---- actions ---- */
+Object.assign(ACT,{
+ curexh(){const c=curExh();if(!c)return toast('No exhibition yet');V.exd=c.id;V.tab='exd';render();window.scrollTo(0,0)},
+ parked(){V.tab='parked';render();window.scrollTo(0,0)},
+ exopen(id){V.exd=id;V.tab='exd';render();window.scrollTo(0,0)},
+ exnew(id){const e=S.exhibitions.find(x=>x.id===id);if(!e||e.locked)return toast('🔒 That exhibition is locked');V.np={exh:id,dist:exDistOk(e)?e.distId:(S.settings.distributors[0]||{}).id||'',q:'',form:null,pid:null};V.tab='book';V.hm=false;V.cur=null;render();window.scrollTo(0,0)},
+ excur(id){if(!isAdmin())return toast('Admin only');const e=S.exhibitions.find(x=>x.id===id);if(!e)return;if(e.locked)return toast('Unlock it first – a locked exhibition cannot be current');
+  S.exhibitions.forEach(x=>{if(x.cur&&x.id!==id)x.cur=false});e.cur=true;logA('current exhibition',e.name,e.city);save();render();toast(e.name+' is now the current exhibition',2600)},
+ exdist(id){if(!isAdmin())return toast('Admin only');const e=S.exhibitions.find(x=>x.id===id);if(!e)return;if(e.locked)return toast('🔒 Unlock this exhibition first');
+  if(!S.settings.distributors.length)return toast('Add a distributor first (Distributors page)');V.exds=id;
+  modal(`<h3>Distributor for ${esc(e.name)}</h3><p class="muted">Every new order at this exhibition will go to this distributor automatically.</p><label>Distributor<select id="exd-sel"><option value="">— none —</option>${S.settings.distributors.map(d=>`<option value="${d.id}" ${d.id===e.distId?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label><div class="row" style="margin-top:14px"><button class="p" data-act="exdsave">Save</button><button data-act="closemodal">Cancel</button></div>`)},
+ exdsave(){const e=S.exhibitions.find(x=>x.id===V.exds);if(!e)return;e.distId=$('#exd-sel').value||'';logA('exhibition distributor',e.name,e.distId?distName(e.distId):'none');save();closeModal();render();toast('Saved')},
+ susec(k){V.su=k;render()}});
+
+/* ---- tabs for the new pages, header button, phone menu ---- */
+(function(){const _r=render;render=function(){_r();try{const m=document.getElementById('main');if(!m||needLogin())return;
+ let h=null;if(V.tab==='exh')h=viewExhs();else if(V.tab==='exd')h=viewExhDash();else if(V.tab==='parked')h=viewParked();
+ if(h!==null){m.innerHTML=h;homeBar(m);if(typeof phoneTables==='function')phoneTables()}
+ const nr=document.querySelector('header#top nav.nr');if(nr&&!nr.querySelector('[data-tab=exh]')){const b=document.createElement('button');b.dataset.tab='exh';b.textContent='Exhibitions';const rp=nr.querySelector('[data-tab=rep]');nr.insertBefore(b,rp||null)}
+ document.querySelectorAll('header#top button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===(V.tab==='exd'?'exh':V.tab)))}catch(e){}}})();
+MORE_TABS.push('exh','exd','parked');
 
 (async()=>{
  try{S=await DB.get('state')}catch(e){}
