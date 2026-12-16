@@ -572,6 +572,24 @@ html header#top button.on{border-color:transparent!important;border-bottom-color
 /* v0.17.22: Home button strip */
 #homebar{padding:6px 0 4px;margin:0 0 4px}
 #homebar button{min-height:40px;padding:0 16px;font-weight:700;letter-spacing:.06em}
+
+/* v0.18.1 – logo always dead-centre; menus never push it sideways */
+html header#top{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+html header#top nav.nl{justify-content:flex-start}
+html header#top nav.nr{justify-content:flex-end}
+@media(min-width:901px) and (max-width:1500px){
+ html header#top{padding:0 14px}
+ html header#top button{padding-left:6px;padding-right:6px;font-size:9.5px;letter-spacing:.04em}
+ html header#top nav{gap:0}
+ html header#top button .ic{display:none}
+ .brand{padding:0 10px}
+}
+
+@media(min-width:901px) and (max-width:1240px){html header#top .themebtn{display:none}html header#top button{padding-left:5px;padding-right:5px;font-size:9px;letter-spacing:.02em}}
+
+/* v0.18.1 polish */
+.dgrid{align-items:stretch}.dgrid>.dcard{display:flex;flex-direction:column}.dgrid>.dcard>.df{margin-top:auto}
+#homebar{margin:0 0 6px}#homebar button{min-height:0}
 </style>
 </head>
 <body>
@@ -15228,9 +15246,9 @@ ACT.gohome=function(){const had=V.cur&&ord&&ord()&&ord().work&&linesPcs(ord().wo
  V.review=false;V.cur=null;V.np=null;V.hm=true;V.tab='book';V.dd='';V.chk=null;render();window.scrollTo(0,0);if(had)toast('Order saved as a draft – open it from “Parked orders” below',4500)};
 (function(){const _r=render;render=function(){_r();try{const m=document.getElementById('main');if(!m||needLogin())return;
  const home=V.tab==='book'&&!V.cur;const old=document.getElementById('homebar');if(old)old.remove();
- if(!home){const b=document.createElement('div');b.id='homebar';b.className='noprint';b.innerHTML='<button class="sm" data-act="gohome" aria-label="Back to home">⌂ Home</button>';m.insertBefore(b,m.firstChild)}
+ if(!home){const b=document.createElement('div');b.id='homebar';b.className='noprint';b.innerHTML='<button class="sm" data-act="gohome" aria-label="Back to home">Home</button>';m.insertBefore(b,m.firstChild)}
  const br=document.querySelector('header#top .brand');if(br&&!br.dataset.h){br.dataset.h=1;br.style.cursor='pointer';br.setAttribute('data-act','gohome')}}catch(e){}}})();
-if(typeof ICA!=='undefined')ICA.gohome='arrow';
+if(typeof ICA!=='undefined')ICA.gohome='home';
 
 /* ---------- v0.18: current exhibition, Exhibitions page, parked list, tidy Setup ---------- */
 ICA.parked='park';ICA.curexh='clock';ICA.exhs='cal';
@@ -15242,7 +15260,7 @@ const exDistOk=e=>!!(e&&e.distId&&S.settings.distributors.some(d=>d.id===e.distI
 /* ---- home tiles: parked orders + current exhibition + Exhibitions, no Face ID ---- */
 homeTiles=function(){
  const ex=curExh(),adm=isAdmin(),st=ex?exStats(ex.id):{all:[],dr:[],pcs:0},np=S.orders.filter(o=>o.status==='draft').length;
- const t=(act,arg,ic,lb,cls,sub)=>`<button class="tile ${cls||''}" data-act="${act}"${arg?` data-arg="${arg}"`:''}>${icSVG(ic)}<span>${lb}</span>${sub?`<small style="text-transform:none;letter-spacing:0;opacity:.7">${sub}</small>`:''}</button>`;
+ const t=(act,arg,ic,lb,cls,sub)=>`<button class="tile ${cls||''}" data-act="${act}"${arg?` data-arg="${arg}"`:''}>${icSVG(ic)}${sub?`<span style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left"><span>${lb}</span><small style="text-transform:none;letter-spacing:0;opacity:.85;font-size:11px">${sub}</small></span>`:`<span>${lb}</span>`}</button>`;
  return`<div class="homehead"><div class="sbrow"><p class="sb">${ex?esc(ex.name)+' · '+esc(ex.city):'AFOX exhibition order desk'}</p><button class="themebtn" data-act="theme"></button></div></div>
  <div class="tiles">${t('neworder','','plus','New order','wide')}${ex?t('curexh','','clock','Current exhibition','wide',esc(ex.name)+' · '+st.all.length+' orders · '+st.pcs+' pcs'):''}${t('parked','','park','Parked orders'+(np?' ('+np+')':''))}${t('gotab','orders','orders','Orders')}${t('gotab','customers','users','Retailers')}${t('gotab','dists','truck','Distributors')}${t('gotab','exh','cal','Exhibitions')}${t('gotab','products','trousers','Products')}${t('gotab','qr','qr','QR codes')}${t('gotab','rep','report','Reports')}${adm?t('gotab','an','chart','Analysis')+t('gotab','setup','sliders','Setup'):''}${t('homescan','','camera','Scan QR')}${t('logout','','logout','Sign out')}</div>`};
 
@@ -15255,7 +15273,7 @@ homeTiles=function(){
  return h}}
 
 /* ---- pages ---- */
-const homeBar=m=>{const b=document.createElement('div');b.id='homebar';b.className='noprint';b.innerHTML='<button class="sm" data-act="gohome" aria-label="Back to home">⌂ Home</button>';m.insertBefore(b,m.firstChild)};
+const homeBar=m=>{const b=document.createElement('div');b.id='homebar';b.className='noprint';b.innerHTML='<button class="sm" data-act="gohome" aria-label="Back to home">Home</button>';m.insertBefore(b,m.firstChild)};
 function viewExhs(){
  const adm=isAdmin(),cur=curExh();
  return pagehead('Events','Exhibitions',adm?`<button class="p" data-act="exedit" data-arg="">＋ New exhibition</button>`:'')+
