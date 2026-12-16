@@ -13782,7 +13782,7 @@ function viewOrders(){
   <td>${o.status==='confirmed'?`<span class="tag ${w[1]}">${w[0]}</span>`:''}</td>
   <td style="white-space:nowrap">${o.status==='draft'?`<button class="sm" data-act="open" data-arg="${o.id}">Continue</button> <button class="sm d" data-act="deldraft" data-arg="${o.id}">Delete</button>`:''}
   ${o.status==='confirmed'?`<button class="sm" data-act="dlpdf" data-arg="${o.id}">PDF</button> <button class="sm" data-act="waprompt" data-arg="${o.id}">WhatsApp</button> <button class="sm" data-act="${o.work?'open':'revise'}" data-arg="${o.id}">${o.work?'Continue revision':'Revise'}</button> <button class="sm d" data-act="cancelorder" data-arg="${o.id}">Cancel</button>
-  ${o.revisions.map(r=>`<button class="sm" data-act="dlrev" data-arg="${o.id}|${r.rev}">Prev R${r.rev+1}</button>`).join(' ')}`:''}</td></tr>`}).join('')||'<tr><td colspan="9">'+empty('No orders yet')+'</td></tr>'}</tbody></table></div>`}
+  ${o.revisions.map(r=>`<button class="sm" data-act="dlrev" data-arg="${o.id}|${r.rev}">Prev R${r.rev+1}</button>`).join(' ')}`:''}${o.status!=='draft'&&isAdmin()?` <button class="sm d" data-act="delorder" data-arg="${o.id}">Delete</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="9">'+empty('No orders yet')+'</td></tr>'}</tbody></table></div>`}
 
 /* ================= reports ================= */
 function partyKey(o){const p=o.party;return p.id||p.phone}
@@ -15334,6 +15334,14 @@ Object.assign(ACT,{
  const nr=document.querySelector('header#top nav.nr');if(nr&&!nr.querySelector('[data-tab=exh]')){const b=document.createElement('button');b.dataset.tab='exh';b.textContent='Exhibitions';const rp=nr.querySelector('[data-tab=rep]');nr.insertBefore(b,rp||null)}
  document.querySelectorAll('header#top button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===(V.tab==='exd'?'exh':V.tab)))}catch(e){}}})();
 MORE_TABS.push('exh','exd','parked');
+
+/* ---- admin: permanently delete orders (any status) ---- */
+function fixCounters(){try{S.exhibitions.forEach(e=>{if(S.counters[e.id]&&!S.orders.some(o=>o.exhId===e.id))S.counters[e.id]=0})}catch(e){}}
+{const _r2=render;render=function(){fixCounters();_r2()}}
+Object.assign(ACT,{
+ delorder(id){if(!isAdmin())return toast('Admin only');const o=S.orders.find(x=>x.id===id);if(!o)return;if(lockGuard(o))return;
+  if(!confirm('Permanently delete order '+o.no+' ('+(o.party&&o.party.name||'')+')?\n\nThis removes it from every device and from all totals. It cannot be undone.'))return;
+  logA('delete order',o.no,(o.party&&o.party.name||'')+' ['+o.status+']');S.orders=S.orders.filter(x=>x.id!==id);if(V.cur===id)V.cur=null;save();render();toast('Order '+o.no+' deleted')}});
 
 (async()=>{
  try{S=await DB.get('state')}catch(e){}
